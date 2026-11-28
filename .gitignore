@@ -1,0 +1,21 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+TestResults/
+coverage/
+*.swp
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db
