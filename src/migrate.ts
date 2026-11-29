@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 
-/** Aplica las migraciones pendientes. Se corre en un paso del despliegue, no al arrancar la API (ADR 0005). */
+/** Aplica las migraciones pendientes. Normalmente es un paso del despliegue (ADR 0005); en Render gratis, al arrancar (ADR 0011). */
 export async function runMigrations(connectionString: string, migrationsFolder = "drizzle"): Promise<void> {
   const pool = new Pool({ connectionString, max: 1 });
   try {

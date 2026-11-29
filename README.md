@@ -49,7 +49,7 @@ Para usar una base propia en las pruebas en lugar de Docker: `TEST_DATABASE_URL=
 
 En Render (plan gratis) con la imagen Docker del repo; la configuración está en `render.yaml` ([ADR 0011](docs/adr/0011-render-gratis-migraciones-al-arrancar.md)).
 
-- Al arrancar, el contenedor aplica las migraciones pendientes y después levanta la API.
+- Con `MIGRATE_ON_START=true` (ya está en `render.yaml`), la API aplica las migraciones pendientes al arrancar y después atiende.
 - `DATABASE_URL`: la conexión del **pooler de Supabase en modo sesión** (puerto 5432).
 - `CORS_ORIGINS`: los dominios de la app, separados por coma.
 - `SUPABASE_JWT_SECRET`: solo si el proyecto firma las sesiones con el secreto viejo (HS256).
