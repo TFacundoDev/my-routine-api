@@ -17,12 +17,12 @@ Queremos los beneficios de Clean Architecture (reglas de negocio aisladas y test
 
 Opción 2. Cada módulo tiene cuatro capas:
 
-| Capa | Contiene | Depende de |
-| --- | --- | --- |
-| Dominio | Entidades y reglas. Sin base, sin HTTP. | Nada |
-| Aplicación | Casos de uso y **puertos** (interfaces de lo que el módulo necesita de afuera). | Dominio |
-| Infraestructura | **Adaptadores**: Drizzle, clientes externos. | Aplicación, Dominio |
-| Endpoints | Controladores de NestJS: rutas HTTP, validación de pedidos y respuestas. | Aplicación |
+| Capa            | Contiene                                                                        | Depende de          |
+| --------------- | ------------------------------------------------------------------------------- | ------------------- |
+| Dominio         | Entidades y reglas. Sin base, sin HTTP.                                         | Nada                |
+| Aplicación      | Casos de uso y **puertos** (interfaces de lo que el módulo necesita de afuera). | Dominio             |
+| Infraestructura | **Adaptadores**: Drizzle, clientes externos.                                    | Aplicación, Dominio |
+| Endpoints       | Controladores de NestJS: rutas HTTP, validación de pedidos y respuestas.        | Aplicación          |
 
 Puertos solo en bordes reales: base de datos de cada módulo, usuario actual (sesión), reloj y, en el futuro, la IA.
 

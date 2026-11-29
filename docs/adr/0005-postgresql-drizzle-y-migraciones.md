@@ -13,7 +13,7 @@ Los datos viven en el PostgreSQL de Supabase (plan gratuito). El esquema va a ca
 - Cada módulo define sus tablas.
 - Los cambios de esquema se generan con `drizzle-kit` como archivos SQL versionados en el repositorio.
 - Las migraciones se aplican con un comando propio en un paso del despliegue, **no** al arrancar la API: si dos instancias arrancaran a la vez, intentarían migrar en paralelo.
-- La configuración con forma de árbol (horarios, rutina) se guarda como `jsonb`; los registros diarios, en columnas.
+- Cada tipo de registro tiene su tabla con la misma forma: el registro validado en `jsonb` y las columnas que necesita la sincronización (ver ERS, sección 6). Un campo nuevo en la app no obliga a migrar la base.
 
 ## Consecuencias
 

@@ -9,3 +9,51 @@ API de [Mi Rutina](https://github.com/TFacundoDev/my-routine): cuentas de usuari
 
 - [Especificación de requisitos (ERS)](docs/ers.md)
 - [Decisiones de arquitectura (ADR)](docs/adr/README.md)
+
+## Cómo funciona
+
+La app guarda todo en el dispositivo y sincroniza en segundo plano con dos endpoints:
+
+- `POST /sync/push`: el dispositivo envía un lote de cambios; la respuesta dice qué pasó con cada uno (`applied`, `unchanged`, `stale`, `superseded` o `rejected`).
+- `GET /sync/pull?since=N`: devuelve los cambios con versión mayor a `N`, en orden, con el `cursor` para el próximo pedido.
+
+Todo pedido necesita la sesión de Supabase (`Authorization: Bearer ...`), salvo `GET /health`. El contrato completo está en [`openapi.json`](openapi.json) y, con la API corriendo, en `/docs`.
+
+## Desarrollo
+
+Requisitos: Node.js 22, pnpm y Docker.
+
+```bash
+pnpm install
+cp .env.example .env          # completar SUPABASE_URL
+docker compose up -d db       # PostgreSQL local
+pnpm db:migrate:dev           # crear las tablas
+pnpm start:dev                # API en http://localhost:3000 (documentación en /docs)
+```
+
+O todo junto en contenedores: `docker compose up --build`.
+
+| Comando             | Qué hace                                                             |
+| ------------------- | -------------------------------------------------------------------- |
+| `pnpm test`         | Todas las pruebas (las de integración levantan PostgreSQL en Docker) |
+| `pnpm test:unit`    | Solo reglas y casos de uso, sin base                                 |
+| `pnpm lint`         | ESLint                                                               |
+| `pnpm format:check` | Formato con Prettier                                                 |
+| `pnpm arch`         | Reglas de arquitectura (dependency-cruiser)                          |
+| `pnpm db:generate`  | Genera una migración a partir de los cambios en las tablas           |
+| `pnpm openapi`      | Regenera `openapi.json`                                              |
+
+Para usar una base propia en las pruebas en lugar de Docker: `TEST_DATABASE_URL=postgres://... pnpm test` (la base se vacía).
+
+## Estructura
+
+```
+src/
+  modules/
+    sync/            sincronización: reglas de conflicto, casos de uso, puertos y adaptador PostgreSQL
+    settings/ today/ gym/ nutrition/ english/ learning/ progress/
+                     cada uno: domain/ (reglas de sus registros) e infrastructure/ (sus tablas)
+  shared/            configuración, base de datos, sesión, reloj, formato de errores, salud
+drizzle/             migraciones SQL versionadas
+test/                pruebas de integración y de API
+```
