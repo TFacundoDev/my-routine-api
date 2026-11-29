@@ -5,16 +5,16 @@
 
 ## Contexto
 
-Es un proyecto personal sin presupuesto. Varias librerías clásicas de .NET pasaron a licencia comercial en 2025.
+Es un proyecto personal sin presupuesto.
 
 ## Decisión
 
-Se usan: .NET 10, ASP.NET Core, EF Core, Npgsql, Serilog, xUnit, Shouldly, Testcontainers, NetArchTest (o equivalente gratuito).
+Se usan, todas con licencia libre: Node.js 22, NestJS, TypeScript, Drizzle ORM, node-postgres, Zod, jose, Pino, Vitest, Supertest, Testcontainers, dependency-cruiser, ESLint, Prettier y pnpm.
 
-Se evitan por licencia comercial: MediatR, AutoMapper, FluentAssertions (desde la versión 8).
+No se usan librerías ni servicios con licencia comercial.
 
 Los servicios externos se usan en planes gratuitos (Supabase; hosting a definir entre Fly.io y Render).
 
 ## Consecuencias
 
-- Algunas cosas se escriben a mano (mapeos, despacho de casos de uso), lo que además deja el código más explícito.
+- Si una dependencia cambia a licencia comercial, se reemplaza y se documenta en un ADR nuevo.

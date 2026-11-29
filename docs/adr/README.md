@@ -8,8 +8,9 @@ Cada archivo documenta una decisión: el contexto, las opciones, lo que se eligi
 | [0002](0002-capas-con-puertos-y-adaptadores.md) | Capas por módulo con puertos y adaptadores | Aceptada |
 | [0003](0003-offline-first-con-sincronizacion-propia.md) | Uso sin conexión con sincronización propia | Aceptada |
 | [0004](0004-autenticacion-con-supabase.md) | Autenticación con Supabase Auth | Aceptada |
-| [0005](0005-postgresql-ef-core-y-migraciones.md) | PostgreSQL con EF Core y migraciones en el despliegue | Aceptada |
+| [0005](0005-postgresql-drizzle-y-migraciones.md) | PostgreSQL con Drizzle y migraciones en el despliegue | Aceptada |
 | [0006](0006-repositorio-separado-y-contrato-openapi.md) | Repositorio separado y contrato OpenAPI | Aceptada |
 | [0007](0007-herramientas-gratuitas.md) | Solo herramientas gratuitas | Aceptada |
 | [0008](0008-docker-para-desarrollo-y-despliegue.md) | Docker para desarrollo y despliegue | Aceptada |
 | [0009](0009-pruebas-y-calidad.md) | Pruebas en tres niveles y calidad en cada PR | Aceptada |
+| [0010](0010-nestjs-en-lugar-de-aspnet.md) | NestJS en lugar de ASP.NET Core | Aceptada |

@@ -14,10 +14,11 @@ Pruebas:
 
 Cada PR pasa en el CI:
 
-- compilación con advertencias como errores;
-- chequeo de formato (`dotnet format --verify-no-changes`);
-- todas las pruebas;
-- revisión de paquetes con vulnerabilidades conocidas (`dotnet list package --vulnerable`).
+- compilación de TypeScript en modo estricto;
+- lint (ESLint) y chequeo de formato (Prettier);
+- reglas de arquitectura (dependency-cruiser);
+- todas las pruebas (Vitest);
+- revisión de paquetes con vulnerabilidades conocidas (`pnpm audit`).
 
 Las actualizaciones de dependencias se revisan a mano (no se usa Dependabot).
 

@@ -1,7 +1,7 @@
 # Especificación de Requisitos de Software (ERS)
 
 **Proyecto:** Mi Rutina — API
-**Versión del documento:** 1.0
+**Versión del documento:** 1.1
 **Fecha:** 28/11/2026
 **Autor:** Facundo Acevedo
 
@@ -58,7 +58,7 @@ Queda fuera de este alcance (ver sección 7): recomendaciones con IA, notificaci
  │   │                      │     │ (email y Google)   │    (directo desde la app)
  │ Base local (IndexedDB)   │     └────────────────────┘
  │   │                      │              │ emite la sesión
- │ Motor de sincronización ─┼── HTTPS ──► API Mi Rutina (ASP.NET Core, Docker)
+ │ Motor de sincronización ─┼── HTTPS ──► API Mi Rutina (NestJS, Docker)
  └──────────────────────────┘                    │
                                                  ▼
                                       PostgreSQL (Supabase)
@@ -84,7 +84,7 @@ La aplicación sigue trabajando contra su base local; la API es el destino y ori
 ### 2.4 Restricciones
 
 - **R-01.** Costo cero o casi cero: solo herramientas y librerías gratuitas; servicios en planes gratuitos.
-- **R-02.** Backend en ASP.NET Core (.NET 10) con C#.
+- **R-02.** Backend en NestJS con TypeScript (Node.js 22).
 - **R-03.** Base de datos PostgreSQL en Supabase; autenticación con Supabase Auth.
 - **R-04.** Despliegue con Docker (proveedor a definir: Fly.io o Render).
 - **R-05.** Repositorio separado del de la aplicación web; comunicación a través de un contrato OpenAPI.
@@ -178,7 +178,7 @@ La API guarda y valida estos tipos de registro. Las reglas de negocio de uso dia
 - **RNF-12.** Arquitectura de monolito modular; cada módulo organizado en capas con puertos y adaptadores en los bordes (ADR 0001 y 0002).
 - **RNF-13.** Pruebas en tres niveles: unitarias (reglas), integración (base real en Docker) y de API (pedidos HTTP completos).
 - **RNF-14.** Tests de arquitectura que fallan si se rompe la regla de dependencias entre capas o módulos.
-- **RNF-15.** Cada PR pasa compilación con advertencias como errores, chequeo de formato, tests y revisión de paquetes vulnerables.
+- **RNF-15.** Cada PR pasa compilación de TypeScript en modo estricto, lint, chequeo de formato, tests y revisión de paquetes vulnerables.
 - **RNF-16.** Cada decisión de arquitectura relevante queda registrada como ADR.
 
 ### 4.5 Portabilidad
@@ -200,7 +200,7 @@ La API guarda y valida estos tipos de registro. Las reglas de negocio de uso dia
 | --- | --- | --- |
 | Aplicación web (Next.js en Vercel) | Cliente principal. | HTTPS + JSON, contrato OpenAPI generado por la API. |
 | Supabase Auth | Registro, inicio de sesión (email, Google), emisión de sesiones. | La app habla directo; la API solo valida la sesión con las claves públicas de Supabase. |
-| PostgreSQL (Supabase) | Almacenamiento. | Conexión directa desde la API (EF Core + Npgsql). |
+| PostgreSQL (Supabase) | Almacenamiento. | Conexión directa desde la API (Drizzle ORM + node-postgres). |
 | Hosting (Fly.io o Render) | Ejecución del contenedor. | Despliegue de la imagen Docker. |
 
 ---
