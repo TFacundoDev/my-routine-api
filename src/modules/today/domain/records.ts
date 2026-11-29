@@ -8,7 +8,7 @@ export const dayLogRecordSchema = baseRecordSchema
     doneBlockIds: z.array(z.string()),
     skippedBlockIds: z.array(z.string()).default([]),
     runKm: z.number().min(0).nullable().default(null),
-    extraBlocks: z.array(z.object({ id: z.string().min(1), time: schemas.time, title: z.string().min(1) })),
+    extraBlocks: z.array(z.object({ id: z.string().min(1), time: schemas.time, end: schemas.time.optional(), title: z.string().min(1) })),
     summary: z.object({ done: z.number().int().min(0), total: z.number().int().min(0), ranKm: z.number().min(0) }).nullable(),
   })
   .loose();

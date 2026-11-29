@@ -8,7 +8,8 @@ export const envSchema = z.object({
   /** URL del proyecto de Supabase, por ejemplo https://abcd.supabase.co */
   SUPABASE_URL: z.url(),
   /** Solo para proyectos con clave simétrica (HS256). Si no está, se usan las claves públicas (JWKS). */
-  SUPABASE_JWT_SECRET: z.string().min(32).optional(),
+  // Un valor vacío (por ejemplo, el campo en blanco en el panel de Render) cuenta como "no está".
+  SUPABASE_JWT_SECRET: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
   CORS_ORIGINS: z
     .string()
     .default("")

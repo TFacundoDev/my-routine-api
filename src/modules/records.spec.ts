@@ -33,20 +33,29 @@ describe("reglas que valida la API por módulo", () => {
     expect(routineRecordSchema.safeParse(day(12, 8)).success).toBe(false);
   });
 
-  it("la cursada termina después de empezar, y los campos que la app agrega antes que la API no se rechazan", () => {
-    const settings = (classSeason: unknown) => ({
+  it("la etapa activa tiene que existir, y los campos que la app agrega antes que la API no se rechazan", () => {
+    const stage = {
+      id: "vac",
+      name: "Vacaciones",
+      perDay: false,
+      blocks: [{ id: "b", time: "7:00", end: "7:30", title: "Desayuno", kind: "meal" }],
+      week: [[], [], [], [], [], []],
+    };
+    const settings = (activeStageId: string) => ({
       ...base,
       theme: "auto",
       goals: { proteinGrams: 140, englishMinutes: 60, restSeconds: 90, runKm: 2 },
-      schedules: { semester: [], vacation: [], weekend: [] },
-      calendar: { semesterEndsOn: "2026-12-18", milestones: [], classSeason },
+      schedules: { weekend: [] },
+      stages: [stage],
+      activeStageId,
+      calendar: { milestones: [] },
       hiddenFoods: [],
       backupReminder: true,
       campoNuevo: "de una versión futura de la app",
     });
-    const valid = settingsRecordSchema.safeParse(settings({ startsOn: "2027-03-08", endsOn: "2027-07-02" }));
+    const valid = settingsRecordSchema.safeParse(settings("vac"));
     expect(valid.success).toBe(true);
     expect(valid.data).toMatchObject({ campoNuevo: "de una versión futura de la app" });
-    expect(settingsRecordSchema.safeParse(settings({ startsOn: "2027-07-02", endsOn: "2027-03-08" })).success).toBe(false);
+    expect(settingsRecordSchema.safeParse(settings("borrada")).success).toBe(false);
   });
 });
