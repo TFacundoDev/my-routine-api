@@ -1,0 +1,45 @@
+# Desarrollo local: la API y un PostgreSQL propio, sin depender de Supabase (ADR 0008).
+# Uso: docker compose up --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: routine
+      POSTGRES_PASSWORD: routine
+      POSTGRES_DB: routine
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U routine"]
+      interval: 2s
+      retries: 20
+
+  migrate:
+    build: .
+    command: ["node", "dist/migrate.js"]
+    environment:
+      DATABASE_URL: postgres://routine:routine@db:5432/routine
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://routine:routine@db:5432/routine
+      SUPABASE_URL: ${SUPABASE_URL:-https://demo.supabase.co}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  db-data:
