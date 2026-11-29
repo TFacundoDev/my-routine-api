@@ -25,7 +25,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "audit": "pnpm audit --prod"
+    "deps:audit": "pnpm audit --prod"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
