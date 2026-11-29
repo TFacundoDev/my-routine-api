@@ -1,0 +1,14 @@
+import { z } from "zod";
+import { baseRecordSchema, schemas } from "@/shared/domain/record";
+
+/** Registro de un día (RF-21): uno por fecha. */
+export const dayLogRecordSchema = baseRecordSchema
+  .extend({
+    date: schemas.isoDate,
+    doneBlockIds: z.array(z.string()),
+    skippedBlockIds: z.array(z.string()).default([]),
+    runKm: z.number().min(0).nullable().default(null),
+    extraBlocks: z.array(z.object({ id: z.string().min(1), time: schemas.time, title: z.string().min(1) })),
+    summary: z.object({ done: z.number().int().min(0), total: z.number().int().min(0), ranKm: z.number().min(0) }).nullable(),
+  })
+  .loose();
