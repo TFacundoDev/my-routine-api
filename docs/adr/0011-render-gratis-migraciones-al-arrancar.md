@@ -14,7 +14,7 @@ La API se publica en Render con el plan gratis, con la imagen Docker del repo ([
 
 ## Decisión
 
-- El contenedor corre `node dist/migrate.js && node dist/main.js`: aplica las migraciones pendientes y recién después atiende pedidos. Es seguro porque hay **una sola instancia** (el plan gratis no escala) y las migraciones ya aplicadas no se repiten.
+- Con `MIGRATE_ON_START=true`, la API aplica las migraciones pendientes al arrancar y recién después atiende pedidos. Es seguro porque hay **una sola instancia** (el plan gratis no escala) y las migraciones ya aplicadas no se repiten.
 - La base se usa por el **pooler de Supabase en modo sesión** (puerto 5432), que tiene dirección IPv4.
 - La configuración del servicio queda en `render.yaml`. Los secretos (`DATABASE_URL`, `SUPABASE_JWT_SECRET`, `CORS_ORIGINS`) se cargan en el panel de Render.
 - La verificación de sesiones acepta las dos firmas de Supabase: las claves nuevas por JWKS y, si se configura, el secreto viejo (HS256).

@@ -9,14 +9,15 @@ services:
     branch: main
     autoDeploy: true
     dockerfilePath: ./Dockerfile
-    # El plan gratis no tiene "paso antes de desplegar": las migraciones corren al arrancar (ver ADR 0011).
-    dockerCommand: sh -c "node dist/migrate.js && node dist/main.js"
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
       - key: LOG_LEVEL
         value: info
+      # El plan gratis no tiene "paso antes de desplegar": la API aplica las migraciones al arrancar (ADR 0011).
+      - key: MIGRATE_ON_START
+        value: "true"
       - key: SUPABASE_URL
         value: https://sqylivzbxqshmjmlvmch.supabase.co
       # Conexión por el "pooler" de Supabase en modo sesión (puerto 5432): Render no sale por IPv6.
