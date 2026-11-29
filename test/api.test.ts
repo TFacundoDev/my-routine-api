@@ -1,0 +1,111 @@
+import { type INestApplication } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { configureApp } from "../src/app.factory";
+import { AppModule } from "../src/app.module";
+import { newUser, record, sessionFor, TEST_SECRET } from "./helpers";
+
+let app: INestApplication;
+
+beforeAll(async () => {
+  Object.assign(process.env, {
+    NODE_ENV: "test",
+    DATABASE_URL: inject("databaseUrl"),
+    SUPABASE_URL: "https://demo.supabase.co",
+    SUPABASE_JWT_SECRET: TEST_SECRET,
+    CORS_ORIGINS: "http://localhost:3000",
+    LOG_LEVEL: "silent",
+  });
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  app = moduleRef.createNestApplication({ logger: false });
+  configureApp(app);
+  await app.init();
+});
+afterAll(() => app?.close());
+
+const http = () => request(app.getHttpServer());
+
+describe("API (pedidos HTTP completos)", () => {
+  it("el endpoint de salud es público y comprueba la base", async () => {
+    await http().get("/health").expect(200, { status: "ok" });
+  });
+
+  it("sin sesión o con una sesión inválida responde 401 con formato de error estándar", async () => {
+    const missing = await http().get("/sync/pull").expect(401);
+    expect(missing.headers["content-type"]).toContain("application/problem+json");
+    expect(missing.body).toMatchObject({ status: 401, detail: "Falta la sesión." });
+    await http().get("/sync/pull").set("authorization", "Bearer inventada").expect(401);
+  });
+
+  it("lo que un dispositivo envía, otro lo recibe; y otro usuario no lo ve", async () => {
+    const [ana, beto] = [newUser(), newUser()];
+    const weight = record({ weekStart: "2026-11-23", kg: 71 });
+    const push = await http()
+      .post("/sync/push")
+      .set("authorization", `Bearer ${await sessionFor(ana)}`)
+      .send({ changes: [{ type: "bodyWeights", record: weight }] })
+      .expect(200);
+    expect(push.body.results).toEqual([{ type: "bodyWeights", id: weight.id, status: "applied" }]);
+
+    const pulled = await http()
+      .get("/sync/pull?since=0")
+      .set("authorization", `Bearer ${await sessionFor(ana)}`)
+      .expect(200);
+    expect(pulled.body.changes).toHaveLength(1);
+    expect(pulled.body.changes[0].record).toEqual(weight);
+    expect(pulled.body.hasMore).toBe(false);
+
+    const other = await http()
+      .get("/sync/pull?since=0")
+      .set("authorization", `Bearer ${await sessionFor(beto)}`)
+      .expect(200);
+    expect(other.body.changes).toEqual([]);
+  });
+
+  it("reintentar el mismo envío es seguro y lo inválido se rechaza sin frenar el resto", async () => {
+    const token = await sessionFor(newUser());
+    const word = record({ word: "bottleneck", translation: "", sentence: "", learned: false });
+    const body = {
+      changes: [
+        { type: "words", record: word },
+        { type: "words", record: { ...record({}), word: "" } },
+      ],
+    };
+    const first = await http().post("/sync/push").set("authorization", `Bearer ${token}`).send(body).expect(200);
+    const again = await http().post("/sync/push").set("authorization", `Bearer ${token}`).send(body).expect(200);
+    expect(first.body.results.map((r: { status: string }) => r.status)).toEqual(["applied", "rejected"]);
+    expect(again.body.results.map((r: { status: string }) => r.status)).toEqual(["unchanged", "rejected"]);
+  });
+
+  it("dos dispositivos crean el mismo día sin conexión: queda el más reciente", async () => {
+    const token = await sessionFor(newUser());
+    const day = (updatedAt: string) => record({ date: "2026-11-30", doneBlockIds: [], extraBlocks: [], summary: null }, updatedAt);
+    const phone = day("2026-11-30T09:00:00.000Z");
+    const laptop = day("2026-11-30T11:00:00.000Z");
+    await http()
+      .post("/sync/push")
+      .set("authorization", `Bearer ${token}`)
+      .send({ changes: [{ type: "dayLogs", record: phone }] })
+      .expect(200);
+    await http()
+      .post("/sync/push")
+      .set("authorization", `Bearer ${token}`)
+      .send({ changes: [{ type: "dayLogs", record: laptop }] })
+      .expect(200);
+
+    const pulled = await http().get("/sync/pull").set("authorization", `Bearer ${token}`).expect(200);
+    const byId = Object.fromEntries(pulled.body.changes.map((c: { record: { id: string } }) => [c.record.id, c.record]));
+    expect(byId[phone.id].deletedAt).not.toBeNull();
+    expect(byId[laptop.id].deletedAt).toBeNull();
+  });
+
+  it("un cuerpo mal formado responde 400 con el detalle de cada campo", async () => {
+    const response = await http()
+      .post("/sync/push")
+      .set("authorization", `Bearer ${await sessionFor(newUser())}`)
+      .send({ cambios: [] })
+      .expect(400);
+    expect(response.body.errors[0]).toMatchObject({ path: "changes" });
+  });
+});
