@@ -4,8 +4,18 @@ import { baseRecordSchema, schemas } from "@/shared/domain/record";
 const blockSchema = z.object({
   id: z.string().min(1),
   time: schemas.time,
+  end: schemas.time.optional(),
   title: z.string().min(1),
   kind: z.enum(["meal", "english", "gym", "run", "study", "work", "generic"]),
+});
+
+/** Etapa de la rutina: una sola activa a la vez, elegida por el usuario. */
+const stageSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  perDay: z.boolean(),
+  blocks: z.array(blockSchema),
+  week: z.array(z.array(blockSchema)).length(6),
 });
 
 /** Configuración del usuario (RF-20). Un único registro por usuario. */
@@ -18,20 +28,11 @@ export const settingsRecordSchema = baseRecordSchema
       restSeconds: z.number().int().min(15).max(600),
       runKm: z.number().min(0.5).max(50),
     }),
-    schedules: z.object({
-      semester: z.array(blockSchema),
-      vacation: z.array(blockSchema),
-      weekend: z.array(blockSchema),
-    }),
-    classWeek: z.array(z.array(blockSchema)).length(6).default([[], [], [], [], [], []]),
+    schedules: z.object({ weekend: z.array(blockSchema) }),
+    stages: z.array(stageSchema).min(1),
+    activeStageId: z.string().min(1),
     calendar: z.object({
-      semesterEndsOn: schemas.isoDate,
       milestones: z.array(z.object({ date: schemas.isoDate, label: z.string().min(1) })),
-      classSeason: z
-        .object({ startsOn: schemas.isoDate, endsOn: schemas.isoDate })
-        .refine((season) => season.startsOn <= season.endsOn, "La fecha de fin de la cursada tiene que ser posterior al inicio")
-        .nullable()
-        .default(null),
     }),
     hiddenFoods: z.array(z.string()),
     backupReminder: z.boolean(),
@@ -46,4 +47,5 @@ export const settingsRecordSchema = baseRecordSchema
       .nullable()
       .default(null),
   })
-  .loose();
+  .loose()
+  .refine((settings) => settings.stages.some((stage) => stage.id === settings.activeStageId), "La etapa activa tiene que existir");
