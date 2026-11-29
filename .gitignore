@@ -1,21 +1,18 @@
-# .NET
-bin/
-obj/
-*.user
-*.suo
-.vs/
-.vscode/
-.idea/
-TestResults/
+# Node
+node_modules/
+dist/
 coverage/
-*.swp
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
 
 # Entorno y secretos
 .env
 .env.*
 !.env.example
-appsettings.*.local.json
 
-# Sistema
+# Editores y sistema
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
