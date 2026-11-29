@@ -15,10 +15,11 @@ import { SupabaseSessionVerifier } from "./supabase-session-verifier";
       inject: [ENV],
       useFactory: (env: Env) => {
         const base = env.SUPABASE_URL.replace(/\/$/, "");
-        const key = env.SUPABASE_JWT_SECRET
-          ? new TextEncoder().encode(env.SUPABASE_JWT_SECRET)
-          : createRemoteJWKSet(new URL(`${base}/auth/v1/.well-known/jwks.json`));
-        return new SupabaseSessionVerifier({ key, issuer: `${base}/auth/v1` });
+        return new SupabaseSessionVerifier({
+          jwks: createRemoteJWKSet(new URL(`${base}/auth/v1/.well-known/jwks.json`)),
+          ...(env.SUPABASE_JWT_SECRET ? { secret: new TextEncoder().encode(env.SUPABASE_JWT_SECRET) } : {}),
+          issuer: `${base}/auth/v1`,
+        });
       },
     },
     { provide: APP_GUARD, useClass: AuthGuard },

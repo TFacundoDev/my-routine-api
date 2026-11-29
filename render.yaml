@@ -1,0 +1,30 @@
+# Despliegue en Render (plan gratis) con la imagen Docker del repo.
+# Render no tiene región en Sudamérica: Virginia es la más cercana a Supabase (São Paulo).
+services:
+  - type: web
+    name: my-routine-api
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    autoDeploy: true
+    dockerfilePath: ./Dockerfile
+    # El plan gratis no tiene "paso antes de desplegar": las migraciones corren al arrancar (ver ADR 0011).
+    dockerCommand: sh -c "node dist/migrate.js && node dist/main.js"
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: SUPABASE_URL
+        value: https://sqylivzbxqshmjmlvmch.supabase.co
+      # Conexión por el "pooler" de Supabase en modo sesión (puerto 5432): Render no sale por IPv6.
+      - key: DATABASE_URL
+        sync: false
+      # Opcional: solo si el proyecto todavía firma las sesiones con el secreto viejo (HS256).
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      # Dominios de la app separados por coma (producción y vista previa de Vercel).
+      - key: CORS_ORIGINS
+        sync: false
