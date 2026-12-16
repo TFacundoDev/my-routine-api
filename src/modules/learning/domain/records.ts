@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { baseRecordSchema } from "@/shared/domain/record";
+import { baseRecordSchema, schemas } from "@/shared/domain/record";
 
 /** Tema de programación (RF-25). */
 export const topicRecordSchema = baseRecordSchema
@@ -13,3 +13,11 @@ export const topicItemRecordSchema = baseRecordSchema
 
 /** Concepto anotado en la bandeja. */
 export const inboxItemRecordSchema = baseRecordSchema.extend({ title: z.string().min(1) }).loose();
+
+/** Proyecto que se va avanzando. */
+export const projectRecordSchema = baseRecordSchema.extend({ name: z.string().min(1), position: z.number().int() }).loose();
+
+/** Lo hecho un día en el bloque de aprendizaje: un concepto de un tema o un proyecto. */
+export const studyLogRecordSchema = baseRecordSchema
+  .extend({ date: schemas.isoDate, target: z.enum(["item", "project"]), refId: z.uuid() })
+  .loose();
