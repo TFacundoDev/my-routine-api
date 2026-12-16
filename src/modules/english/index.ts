@@ -1,7 +1,7 @@
 /** API pública del módulo: los tipos de registro que sincroniza. */
 import type { SyncableType } from "@/modules/sync";
-import { englishSessionRecordSchema, wordRecordSchema } from "./domain/records";
-import { englishSessionsTable, wordsTable } from "./infrastructure/tables";
+import { englishActivityRecordSchema, englishSessionRecordSchema, wordRecordSchema } from "./domain/records";
+import { englishActivitiesTable, englishSessionsTable, wordsTable } from "./infrastructure/tables";
 
 export const englishSyncableTypes: SyncableType[] = [
   {
@@ -13,5 +13,11 @@ export const englishSyncableTypes: SyncableType[] = [
     type: "words",
     schema: wordRecordSchema,
     table: wordsTable,
+  },
+  {
+    type: "englishActivities",
+    schema: englishActivityRecordSchema,
+    naturalKey: (r) => String(r.key),
+    table: englishActivitiesTable,
   },
 ];

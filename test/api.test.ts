@@ -100,6 +100,34 @@ describe("API (pedidos HTTP completos)", () => {
     expect(byId[laptop.id].deletedAt).toBeNull();
   });
 
+  it("acepta proyectos, lo hecho en aprendizaje y actividades de inglés; la misma actividad en dos dispositivos queda una", async () => {
+    const token = await sessionFor(newUser());
+    const project = record({ name: "Juntada", position: 0 });
+    const log = record({ date: "2026-12-16", target: "project", refId: project.id });
+    const activity = (updatedAt: string) =>
+      record({ key: "series", category: "listening", title: "Serie", minutes: 25, how: "", why: "", position: 0 }, updatedAt);
+    const [phone, laptop] = [activity("2026-12-16T09:00:00.000Z"), activity("2026-12-16T11:00:00.000Z")];
+    const push = await http()
+      .post("/sync/push")
+      .set("authorization", `Bearer ${token}`)
+      .send({
+        changes: [
+          { type: "projects", record: project },
+          { type: "studyLogs", record: log },
+          { type: "englishActivities", record: phone },
+          { type: "englishActivities", record: laptop },
+        ],
+      })
+      .expect(200);
+    expect(push.body.results.map((r: { status: string }) => r.status)).toEqual(["applied", "applied", "applied", "applied"]);
+
+    const pulled = await http().get("/sync/pull").set("authorization", `Bearer ${token}`).expect(200);
+    const live = pulled.body.changes
+      .filter((c: { record: { deletedAt: string | null } }) => c.record.deletedAt === null)
+      .map((c: { type: string }) => c.type);
+    expect(live.sort()).toEqual(["englishActivities", "projects", "studyLogs"]);
+  });
+
   it("un cuerpo mal formado responde 400 con el detalle de cada campo", async () => {
     const response = await http()
       .post("/sync/push")

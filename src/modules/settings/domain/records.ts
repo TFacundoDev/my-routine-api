@@ -1,22 +1,30 @@
 import { z } from "zod";
 import { baseRecordSchema, schemas } from "@/shared/domain/record";
 
-const blockSchema = z.object({
-  id: z.string().min(1),
-  time: schemas.time,
-  end: schemas.time.optional(),
-  title: z.string().min(1),
-  kind: z.enum(["meal", "english", "gym", "run", "study", "work", "generic"]),
-});
+const blockSchema = z
+  .object({
+    id: z.string().min(1),
+    time: schemas.time,
+    end: schemas.time.optional(),
+    title: z.string().min(1),
+    /** "work" ya no lo usa la app, pero puede venir en datos viejos. */
+    kind: z.enum(["meal", "english", "gym", "run", "study", "work", "generic"]),
+    /** Solo en bloques de comida: cuál comida es. */
+    meal: z.enum(["breakfast", "lunch", "snack", "dinner", "dessert"]).optional(),
+  })
+  // Conserva campos que la app agregue antes que la API (si no, se perderían al guardar).
+  .loose();
 
 /** Etapa de la rutina: una sola activa a la vez, elegida por el usuario. */
-const stageSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  perDay: z.boolean(),
-  blocks: z.array(blockSchema),
-  week: z.array(z.array(blockSchema)).length(6),
-});
+const stageSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    perDay: z.boolean(),
+    blocks: z.array(blockSchema),
+    week: z.array(z.array(blockSchema)).length(6),
+  })
+  .loose();
 
 /** Configuración del usuario (RF-20). Un único registro por usuario. */
 export const settingsRecordSchema = baseRecordSchema
@@ -32,7 +40,7 @@ export const settingsRecordSchema = baseRecordSchema
     stages: z.array(stageSchema).min(1),
     activeStageId: z.string().min(1),
     calendar: z.object({
-      milestones: z.array(z.object({ date: schemas.isoDate, label: z.string().min(1) })),
+      milestones: z.array(z.object({ date: schemas.isoDate, time: schemas.time.optional(), label: z.string().min(1) }).loose()),
     }),
     hiddenFoods: z.array(z.string()),
     backupReminder: z.boolean(),
@@ -46,6 +54,8 @@ export const settingsRecordSchema = baseRecordSchema
       })
       .nullable()
       .default(null),
+    /** Versión del arreglo de etapas ya aplicado en la app. */
+    stagesRevision: z.number().int().min(1).optional(),
   })
   .loose()
   .refine((settings) => settings.stages.some((stage) => stage.id === settings.activeStageId), "La etapa activa tiene que existir");

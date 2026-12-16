@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { englishActivityRecordSchema } from "./english/domain/records";
 import { routineRecordSchema } from "./gym/domain/records";
+import { studyLogRecordSchema } from "./learning/domain/records";
 import { bodyWeightRecordSchema } from "./progress/domain/records";
 import { settingsRecordSchema } from "./settings/domain/records";
 
@@ -57,5 +59,49 @@ describe("reglas que valida la API por módulo", () => {
     expect(valid.success).toBe(true);
     expect(valid.data).toMatchObject({ campoNuevo: "de una versión futura de la app" });
     expect(settingsRecordSchema.safeParse(settings("borrada")).success).toBe(false);
+  });
+
+  it("se conservan la comida de cada bloque, la hora de las fechas y los campos nuevos dentro de un bloque", () => {
+    const parsed = settingsRecordSchema.parse({
+      ...base,
+      theme: "auto",
+      goals: { proteinGrams: 140, englishMinutes: 60, restSeconds: 90, runKm: 2 },
+      schedules: { weekend: [] },
+      stages: [
+        {
+          id: "vac",
+          name: "Vacaciones",
+          perDay: false,
+          blocks: [{ id: "b", time: "21:00", title: "Cena", kind: "meal", meal: "dinner", futuro: 1 }],
+          week: [[], [], [], [], [], []],
+        },
+      ],
+      activeStageId: "vac",
+      calendar: { milestones: [{ date: "2026-12-17", time: "9:30", label: "Final" }] },
+      hiddenFoods: [],
+      backupReminder: true,
+      stagesRevision: 2,
+    });
+    expect(parsed.stages[0]?.blocks[0]).toMatchObject({ meal: "dinner", futuro: 1 });
+    expect(parsed.calendar.milestones[0]).toMatchObject({ time: "9:30" });
+    expect(parsed).toMatchObject({ stagesRevision: 2 });
+  });
+
+  it("lo hecho en aprendizaje es de un tema o de un proyecto, y las actividades de inglés tienen minutos positivos", () => {
+    const log = (target: string) => ({ ...base, date: "2026-12-16", target, refId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" });
+    expect(studyLogRecordSchema.safeParse(log("project")).success).toBe(true);
+    expect(studyLogRecordSchema.safeParse(log("otra-cosa")).success).toBe(false);
+    const activity = (minutes: number) => ({
+      ...base,
+      key: "series",
+      category: "listening",
+      title: "Serie",
+      minutes,
+      how: "",
+      why: "",
+      position: 0,
+    });
+    expect(englishActivityRecordSchema.safeParse(activity(25)).success).toBe(true);
+    expect(englishActivityRecordSchema.safeParse(activity(0)).success).toBe(false);
   });
 });
