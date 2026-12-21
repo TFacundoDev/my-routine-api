@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { englishActivityRecordSchema } from "./english/domain/records";
+import { dayLogRecordSchema } from "./today/domain/records";
 import { routineRecordSchema } from "./gym/domain/records";
 import { learningNoteRecordSchema, studyLogRecordSchema, topicRecordSchema } from "./learning/domain/records";
 import { bodyWeightRecordSchema } from "./progress/domain/records";
@@ -13,6 +14,19 @@ const base = {
 };
 
 describe("reglas que valida la API por módulo", () => {
+  it("un bloque agregado a un día guarda a cuál reemplaza", () => {
+    const day = {
+      ...base,
+      date: "2026-12-21",
+      doneBlockIds: [],
+      skippedBlockIds: ["ingles"],
+      extraBlocks: [{ id: "x", time: "9:00", end: "10:00", title: "Turno médico", replaces: "ingles" }],
+      summary: null,
+    };
+    const parsed = dayLogRecordSchema.parse(day);
+    expect(parsed.extraBlocks[0]?.replaces).toBe("ingles");
+  });
+
   it("un tema puede no tener categoría, y una nota del día no puede estar vacía", () => {
     expect(topicRecordSchema.safeParse({ ...base, name: "Docker", notes: "", position: 0 }).success).toBe(true);
     expect(topicRecordSchema.safeParse({ ...base, name: "Docker", notes: "", position: 0, categoryId: null }).success).toBe(true);
