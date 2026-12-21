@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { baseRecordSchema, schemas } from "@/shared/domain/record";
 
-/** Tema de programación (RF-25). */
+/** Tema de programación (RF-25). Puede estar en una categoría (null: sin categoría). */
 export const topicRecordSchema = baseRecordSchema
-  .extend({ name: z.string().min(1), notes: z.string(), position: z.number().int() })
+  .extend({ name: z.string().min(1), notes: z.string(), position: z.number().int(), categoryId: z.uuid().nullable().optional() })
   .loose();
+
+/** Categoría que agrupa temas, ej. Backend. */
+export const topicCategoryRecordSchema = baseRecordSchema.extend({ name: z.string().min(1), position: z.number().int() }).loose();
 
 /** Punto de un tema: 0 por aprender, 1 aprendiendo, 2 aprendido. */
 export const topicItemRecordSchema = baseRecordSchema
@@ -21,3 +24,6 @@ export const projectRecordSchema = baseRecordSchema.extend({ name: z.string().mi
 export const studyLogRecordSchema = baseRecordSchema
   .extend({ date: schemas.isoDate, target: z.enum(["item", "project"]), refId: z.uuid() })
   .loose();
+
+/** Algo que aprendiste o hiciste un día, escrito libre (sin ser un concepto de un tema). */
+export const learningNoteRecordSchema = baseRecordSchema.extend({ date: schemas.isoDate, text: z.string().min(1) }).loose();
