@@ -78,26 +78,75 @@ describe("API (pedidos HTTP completos)", () => {
     expect(again.body.results.map((r: { status: string }) => r.status)).toEqual(["unchanged", "rejected"]);
   });
 
-  it("dos dispositivos crean el mismo día sin conexión: queda el más reciente", async () => {
+  it("dos dispositivos crean el mismo día sin conexión: queda uno solo, con lo de los dos", async () => {
     const token = await sessionFor(newUser());
-    const day = (updatedAt: string) => record({ date: "2026-11-30", doneBlockIds: [], extraBlocks: [], summary: null }, updatedAt);
-    const phone = day("2026-11-30T09:00:00.000Z");
-    const laptop = day("2026-11-30T11:00:00.000Z");
-    await http()
-      .post("/sync/push")
-      .set("authorization", `Bearer ${token}`)
-      .send({ changes: [{ type: "dayLogs", record: phone }] })
-      .expect(200);
-    await http()
-      .post("/sync/push")
-      .set("authorization", `Bearer ${token}`)
-      .send({ changes: [{ type: "dayLogs", record: laptop }] })
-      .expect(200);
+    const day = (updatedAt: string, extra: Record<string, unknown>) =>
+      record(
+        {
+          date: "2026-11-30",
+          doneBlockIds: [],
+          extraBlocks: [],
+          summary: null,
+          ...extra,
+          // La app marca todos los campos: los que tocó con la hora del cambio, el resto con la de creación.
+          fieldsUpdatedAt: {
+            doneBlockIds: "2026-11-30T08:00:00.000Z",
+            extraBlocks: "2026-11-30T08:00:00.000Z",
+            ...Object.fromEntries(Object.keys(extra).map((k) => [k, updatedAt])),
+          },
+        },
+        updatedAt,
+      );
+    const phone = day("2026-11-30T09:00:00.000Z", { doneBlockIds: ["b1"] });
+    const laptop = day("2026-11-30T11:00:00.000Z", { extraBlocks: [{ id: "x1", time: "14:00", title: "Programar" }] });
+    for (const r of [phone, laptop])
+      await http()
+        .post("/sync/push")
+        .set("authorization", `Bearer ${token}`)
+        .send({ changes: [{ type: "dayLogs", record: r }] })
+        .expect(200);
 
     const pulled = await http().get("/sync/pull").set("authorization", `Bearer ${token}`).expect(200);
     const byId = Object.fromEntries(pulled.body.changes.map((c: { record: { id: string } }) => [c.record.id, c.record]));
-    expect(byId[phone.id].deletedAt).not.toBeNull();
-    expect(byId[laptop.id].deletedAt).toBeNull();
+    expect(byId[laptop.id].deletedAt).not.toBeNull();
+    expect(byId[phone.id].deletedAt).toBeNull();
+    expect(byId[phone.id].doneBlockIds).toEqual(["b1"]);
+    expect(byId[phone.id].extraBlocks).toEqual([{ id: "x1", time: "14:00", title: "Programar" }]);
+  });
+
+  it("un bloque agregado en la compu no se borra si el celular, con la versión vieja, marca algo después", async () => {
+    const token = await sessionFor(newUser());
+    const t0 = "2026-12-21T08:00:00.000Z";
+    const stamps = { doneBlockIds: t0, skippedBlockIds: t0, runKm: t0, extraBlocks: t0, summary: t0 };
+    const created = record(
+      { date: "2026-12-21", doneBlockIds: [], skippedBlockIds: [], runKm: null, extraBlocks: [], summary: null, fieldsUpdatedAt: stamps },
+      t0,
+    );
+    const send = (r: Record<string, unknown>) =>
+      http()
+        .post("/sync/push")
+        .set("authorization", `Bearer ${token}`)
+        .send({ changes: [{ type: "dayLogs", record: r }] })
+        .expect(200);
+    await send(created);
+    const extra = [{ id: "x1", time: "14:00", end: "15:30", title: "Programming", replaces: "gym", kind: "study" }];
+    await send({
+      ...created,
+      extraBlocks: extra,
+      updatedAt: "2026-12-21T17:00:00.000Z",
+      fieldsUpdatedAt: { ...stamps, extraBlocks: "2026-12-21T17:00:00.000Z" },
+    });
+    await send({
+      ...created,
+      doneBlockIds: ["b1"],
+      updatedAt: "2026-12-21T18:00:00.000Z",
+      fieldsUpdatedAt: { ...stamps, doneBlockIds: "2026-12-21T18:00:00.000Z" },
+    });
+
+    const pulled = await http().get("/sync/pull").set("authorization", `Bearer ${token}`).expect(200);
+    const saved = pulled.body.changes.find((c: { record: { id: string } }) => c.record.id === created.id).record;
+    expect(saved.extraBlocks).toEqual(extra);
+    expect(saved.doneBlockIds).toEqual(["b1"]);
   });
 
   it("acepta proyectos, lo hecho en aprendizaje y actividades de inglés; la misma actividad en dos dispositivos queda una", async () => {

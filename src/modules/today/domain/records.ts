@@ -21,5 +21,7 @@ export const dayLogRecordSchema = baseRecordSchema
         .loose(),
     ),
     summary: z.object({ done: z.number().int().min(0), total: z.number().int().min(0), ranKm: z.number().min(0) }).nullable(),
+    // Cuándo cambió cada campo, para combinar versiones de distintos dispositivos.
+    fieldsUpdatedAt: z.record(z.string(), z.iso.datetime({ offset: true })).optional(),
   })
   .loose();

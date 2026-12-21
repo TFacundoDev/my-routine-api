@@ -14,5 +14,10 @@ export interface SyncableType<TTable = unknown> {
    * Dos registros vivos de un usuario no pueden compartirla aunque tengan distinto id.
    */
   naturalKey?: (record: BaseRecord) => string | null;
+  /**
+   * Campos que se combinan uno por uno al recibir otra versión del mismo registro (o de su clave
+   * natural), en vez de "gana el último" entero. Cada campo usa su fecha en `fieldsUpdatedAt`.
+   */
+  mergeFields?: readonly string[];
   table: TTable;
 }

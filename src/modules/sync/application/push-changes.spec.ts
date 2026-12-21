@@ -100,3 +100,124 @@ describe("recibir cambios", () => {
     expect(second.changes[0]?.record.id).not.toBe(first.changes[0]?.record.id);
   });
 });
+
+describe("combinar por campo (registro del día)", () => {
+  let store: InMemorySyncStore;
+  let push: PushChanges;
+  let pull: PullChanges;
+  const latest = async (id: string) => (await pull.execute(USER, 0, 50)).changes.filter((c) => c.record.id === id).at(-1)?.record;
+
+  beforeEach(() => {
+    store = new InMemorySyncStore();
+    const registry = new SyncableRegistry([
+      {
+        type: "dayLogs",
+        schema: baseRecordSchema.extend({ date: z.string() }).loose(),
+        naturalKey: (r) => String(r.date),
+        mergeFields: ["doneBlockIds", "extraBlocks"],
+        table: null,
+      },
+    ]);
+    push = new PushChanges(registry, store, new FixedClock());
+    pull = new PullChanges(store);
+  });
+
+  const base = {
+    doneBlockIds: [],
+    extraBlocks: [],
+    fieldsUpdatedAt: { doneBlockIds: "2026-11-30T08:00:00.000Z", extraBlocks: "2026-11-30T08:00:00.000Z" },
+  };
+  const extra = [{ id: "x1", time: "14:00", title: "Programar", replaces: "gym" }];
+
+  it("lo agregado en la compu no se pierde si el celular, con la versión vieja, marca algo después", async () => {
+    await push.execute(USER, [{ type: "dayLogs", record: dayLog(ID_A, "2026-11-30T08:00:00.000Z", base) }]);
+    // Compu: agrega un bloque.
+    await push.execute(USER, [
+      {
+        type: "dayLogs",
+        record: dayLog(ID_A, "2026-11-30T09:00:00.000Z", {
+          ...base,
+          extraBlocks: extra,
+          fieldsUpdatedAt: { ...base.fieldsUpdatedAt, extraBlocks: "2026-11-30T09:00:00.000Z" },
+        }),
+      },
+    ]);
+    // Celular (sin haber bajado lo de la compu): marca un bloque como hecho, más tarde.
+    const result = await push.execute(USER, [
+      {
+        type: "dayLogs",
+        record: dayLog(ID_A, "2026-11-30T10:00:00.000Z", {
+          ...base,
+          doneBlockIds: ["b1"],
+          fieldsUpdatedAt: { ...base.fieldsUpdatedAt, doneBlockIds: "2026-11-30T10:00:00.000Z" },
+        }),
+      },
+    ]);
+    expect(result[0]?.status).toBe("applied");
+    const saved = await latest(ID_A);
+    expect(saved?.extraBlocks).toEqual(extra);
+    expect(saved?.doneBlockIds).toEqual(["b1"]);
+    // Con fecha más nueva que las dos, para que los dos dispositivos lo bajen.
+    expect(new Date(String(saved?.updatedAt)).getTime()).toBeGreaterThan(new Date("2026-11-30T12:00:00.000Z").getTime());
+  });
+
+  it("un cambio que llega tarde (más viejo) igual suma su campo", async () => {
+    await push.execute(USER, [
+      {
+        type: "dayLogs",
+        record: dayLog(ID_A, "2026-11-30T10:00:00.000Z", {
+          ...base,
+          doneBlockIds: ["b1"],
+          fieldsUpdatedAt: { ...base.fieldsUpdatedAt, doneBlockIds: "2026-11-30T10:00:00.000Z" },
+        }),
+      },
+    ]);
+    await push.execute(USER, [
+      {
+        type: "dayLogs",
+        record: dayLog(ID_A, "2026-11-30T09:00:00.000Z", {
+          ...base,
+          extraBlocks: extra,
+          fieldsUpdatedAt: { ...base.fieldsUpdatedAt, extraBlocks: "2026-11-30T09:00:00.000Z" },
+        }),
+      },
+    ]);
+    const saved = await latest(ID_A);
+    expect(saved?.extraBlocks).toEqual(extra);
+    expect(saved?.doneBlockIds).toEqual(["b1"]);
+  });
+
+  it("el mismo día creado en otro dispositivo se suma al que ya estaba", async () => {
+    await push.execute(USER, [
+      {
+        type: "dayLogs",
+        record: dayLog(ID_A, "2026-11-30T09:00:00.000Z", {
+          ...base,
+          extraBlocks: extra,
+          fieldsUpdatedAt: { ...base.fieldsUpdatedAt, extraBlocks: "2026-11-30T09:00:00.000Z" },
+        }),
+      },
+    ]);
+    const result = await push.execute(USER, [
+      {
+        type: "dayLogs",
+        record: dayLog(ID_B, "2026-11-30T10:00:00.000Z", {
+          ...base,
+          doneBlockIds: ["b1"],
+          fieldsUpdatedAt: { ...base.fieldsUpdatedAt, doneBlockIds: "2026-11-30T10:00:00.000Z" },
+        }),
+      },
+    ]);
+    expect(result[0]?.status).toBe("superseded");
+    const kept = await latest(ID_A);
+    expect(kept?.extraBlocks).toEqual(extra);
+    expect(kept?.doneBlockIds).toEqual(["b1"]);
+    expect((await latest(ID_B))?.deletedAt).not.toBeNull();
+  });
+
+  it("reenviar lo mismo no cambia nada", async () => {
+    const rec = dayLog(ID_A, "2026-11-30T09:00:00.000Z", base);
+    await push.execute(USER, [{ type: "dayLogs", record: rec }]);
+    expect((await push.execute(USER, [{ type: "dayLogs", record: rec }]))[0]?.status).toBe("unchanged");
+  });
+});
