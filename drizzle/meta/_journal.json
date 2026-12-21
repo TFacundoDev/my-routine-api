@@ -22,6 +22,13 @@
       "when": 1797443576249,
       "tag": "0002_proyectos_aprendizaje_actividades",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797862345221,
+      "tag": "0003_categorias_y_notas",
+      "breakpoints": true
     }
   ]
 }

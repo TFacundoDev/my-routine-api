@@ -128,6 +128,31 @@ describe("API (pedidos HTTP completos)", () => {
     expect(live.sort()).toEqual(["englishActivities", "projects", "studyLogs"]);
   });
 
+  it("acepta categorías de temas, temas con categoría y notas del día", async () => {
+    const token = await sessionFor(newUser());
+    const category = record({ name: "Backend", position: 0 });
+    const topic = record({ name: "Docker", notes: "", position: 0, categoryId: category.id });
+    const loose = record({ name: "SQL", notes: "", position: 1, categoryId: null });
+    const note = record({ date: "2026-12-21", text: "Aprendí a usar volúmenes" });
+    const push = await http()
+      .post("/sync/push")
+      .set("authorization", `Bearer ${token}`)
+      .send({
+        changes: [
+          { type: "topicCategories", record: category },
+          { type: "topics", record: topic },
+          { type: "topics", record: loose },
+          { type: "learningNotes", record: note },
+        ],
+      })
+      .expect(200);
+    expect(push.body.results.map((r: { status: string }) => r.status)).toEqual(["applied", "applied", "applied", "applied"]);
+
+    const pulled = await http().get("/sync/pull").set("authorization", `Bearer ${token}`).expect(200);
+    const types = pulled.body.changes.map((c: { type: string }) => c.type);
+    expect(types.sort()).toEqual(["learningNotes", "topicCategories", "topics", "topics"]);
+  });
+
   it("un cuerpo mal formado responde 400 con el detalle de cada campo", async () => {
     const response = await http()
       .post("/sync/push")

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { englishActivityRecordSchema } from "./english/domain/records";
 import { routineRecordSchema } from "./gym/domain/records";
-import { studyLogRecordSchema } from "./learning/domain/records";
+import { learningNoteRecordSchema, studyLogRecordSchema, topicRecordSchema } from "./learning/domain/records";
 import { bodyWeightRecordSchema } from "./progress/domain/records";
 import { settingsRecordSchema } from "./settings/domain/records";
 
@@ -13,6 +13,13 @@ const base = {
 };
 
 describe("reglas que valida la API por módulo", () => {
+  it("un tema puede no tener categoría, y una nota del día no puede estar vacía", () => {
+    expect(topicRecordSchema.safeParse({ ...base, name: "Docker", notes: "", position: 0 }).success).toBe(true);
+    expect(topicRecordSchema.safeParse({ ...base, name: "Docker", notes: "", position: 0, categoryId: null }).success).toBe(true);
+    expect(topicRecordSchema.safeParse({ ...base, name: "Docker", notes: "", position: 0, categoryId: "backend" }).success).toBe(false);
+    expect(learningNoteRecordSchema.safeParse({ ...base, date: "2026-12-21", text: "" }).success).toBe(false);
+  });
+
   it("peso corporal entre 30 y 250 kg", () => {
     expect(bodyWeightRecordSchema.safeParse({ ...base, weekStart: "2026-11-30", kg: 71.3 }).success).toBe(true);
     expect(bodyWeightRecordSchema.safeParse({ ...base, weekStart: "2026-11-30", kg: 10 }).success).toBe(false);

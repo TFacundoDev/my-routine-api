@@ -2,12 +2,22 @@
 import type { SyncableType } from "@/modules/sync";
 import {
   inboxItemRecordSchema,
+  learningNoteRecordSchema,
   projectRecordSchema,
   studyLogRecordSchema,
+  topicCategoryRecordSchema,
   topicItemRecordSchema,
   topicRecordSchema,
 } from "./domain/records";
-import { inboxItemsTable, projectsTable, studyLogsTable, topicItemsTable, topicsTable } from "./infrastructure/tables";
+import {
+  inboxItemsTable,
+  learningNotesTable,
+  projectsTable,
+  studyLogsTable,
+  topicCategoriesTable,
+  topicItemsTable,
+  topicsTable,
+} from "./infrastructure/tables";
 
 export const learningSyncableTypes: SyncableType[] = [
   {
@@ -36,5 +46,15 @@ export const learningSyncableTypes: SyncableType[] = [
     // Una sola vez por día cada concepto o proyecto.
     naturalKey: (r) => `${String(r.date)}|${String(r.target)}|${String(r.refId)}`,
     table: studyLogsTable,
+  },
+  {
+    type: "topicCategories",
+    schema: topicCategoryRecordSchema,
+    table: topicCategoriesTable,
+  },
+  {
+    type: "learningNotes",
+    schema: learningNoteRecordSchema,
+    table: learningNotesTable,
   },
 ];
