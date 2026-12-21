@@ -128,6 +128,28 @@ describe("API (pedidos HTTP completos)", () => {
     expect(live.sort()).toEqual(["englishActivities", "projects", "studyLogs"]);
   });
 
+  it("el mismo concepto se puede anotar en dos bloques de aprendizaje del mismo día", async () => {
+    const token = await sessionFor(newUser());
+    const refId = crypto.randomUUID();
+    const morning = record({ date: "2026-12-21", target: "item", refId, blockId: "manana" });
+    const afternoon = record({ date: "2026-12-21", target: "item", refId, blockId: "tarde" });
+    const push = await http()
+      .post("/sync/push")
+      .set("authorization", `Bearer ${token}`)
+      .send({
+        changes: [
+          { type: "studyLogs", record: morning },
+          { type: "studyLogs", record: afternoon },
+        ],
+      })
+      .expect(200);
+    expect(push.body.results.map((r: { status: string }) => r.status)).toEqual(["applied", "applied"]);
+
+    const pulled = await http().get("/sync/pull").set("authorization", `Bearer ${token}`).expect(200);
+    const live = pulled.body.changes.filter((c: { record: { deletedAt: string | null } }) => c.record.deletedAt === null);
+    expect(live.map((c: { record: { blockId: string } }) => c.record.blockId).sort()).toEqual(["manana", "tarde"]);
+  });
+
   it("acepta categorías de temas, temas con categoría y notas del día", async () => {
     const token = await sessionFor(newUser());
     const category = record({ name: "Backend", position: 0 });
