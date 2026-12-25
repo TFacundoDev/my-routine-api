@@ -1,9 +1,12 @@
 import { Controller, Get, HttpCode, Inject, ServiceUnavailableException } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import { SkipThrottle } from "@nestjs/throttler";
 import { sql } from "drizzle-orm";
 import { Public } from "../auth/public.decorator";
 import { DATABASE, type Database } from "../database/database.module";
 
+// Sin límite de pedidos: si el hosting recibiera un 429, daría a la API por caída y la reiniciaría.
+@SkipThrottle()
 @ApiTags("salud")
 @Controller("health")
 export class HealthController {

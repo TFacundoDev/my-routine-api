@@ -1,9 +1,11 @@
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
+import { Client, type Pool } from "pg";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { configureApp } from "../src/app.factory";
 import { AppModule } from "../src/app.module";
+import { PG_POOL } from "../src/shared/database/database.module";
 import { newUser, record, sessionFor, TEST_SECRET } from "./helpers";
 
 let app: NestExpressApplication;
@@ -269,5 +271,34 @@ describe("API (pedidos HTTP completos)", () => {
       .send({ cambios: [] })
       .expect(400);
     expect(response.body.errors[0]).toMatchObject({ path: "changes" });
+  });
+
+  it("el límite de pedidos es por usuario: que uno se pase no frena a los demás", async () => {
+    const [ana, beto] = [await sessionFor(newUser()), await sessionFor(newUser())];
+    const pull = (token: string) => http().get("/sync/pull").set("authorization", `Bearer ${token}`);
+    let last = 0;
+    for (let i = 0; i < 125; i++) last = (await pull(ana)).status;
+    expect(last).toBe(429);
+    await pull(beto).expect(200);
+    await http().get("/health").expect(200);
+  });
+
+  it("los pedidos sin sesión válida también tienen límite", async () => {
+    let last = 0;
+    for (let i = 0; i < 125; i++) last = (await http().get("/sync/pull").set("authorization", "Bearer inventada")).status;
+    expect(last).toBe(429);
+  });
+
+  it("si la base corta una conexión en reposo, la API sigue andando", async () => {
+    const pool = app.get<Pool>(PG_POOL);
+    const client = await pool.connect();
+    const { rows } = await client.query<{ pid: number }>("select pg_backend_pid() as pid");
+    client.release();
+    const admin = new Client({ connectionString: inject("databaseUrl") });
+    await admin.connect();
+    await admin.query("select pg_terminate_backend($1)", [rows[0]!.pid]);
+    await admin.end();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await http().get("/health").expect(200, { status: "ok" });
   });
 });
