@@ -3,6 +3,7 @@ import { englishActivityRecordSchema } from "./english/domain/records";
 import { dayLogRecordSchema } from "./today/domain/records";
 import { routineRecordSchema } from "./gym/domain/records";
 import { learningNoteRecordSchema, studyLogRecordSchema, topicRecordSchema } from "./learning/domain/records";
+import { ownMealRecordSchema } from "./nutrition/domain/records";
 import { bodyWeightRecordSchema } from "./progress/domain/records";
 import { settingsRecordSchema } from "./settings/domain/records";
 
@@ -112,10 +113,10 @@ describe("reglas que valida la API por módulo", () => {
     const log = (target: string) => ({ ...base, date: "2026-12-16", target, refId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" });
     expect(studyLogRecordSchema.safeParse(log("project")).success).toBe(true);
     expect(studyLogRecordSchema.safeParse(log("otra-cosa")).success).toBe(false);
-    const activity = (minutes: number) => ({
+    const activity = (minutes: number, category = "listening") => ({
       ...base,
       key: "series",
-      category: "listening",
+      category,
       title: "Serie",
       minutes,
       how: "",
@@ -124,5 +125,16 @@ describe("reglas que valida la API por módulo", () => {
     });
     expect(englishActivityRecordSchema.safeParse(activity(25)).success).toBe(true);
     expect(englishActivityRecordSchema.safeParse(activity(0)).success).toBe(false);
+    expect(englishActivityRecordSchema.safeParse(activity(25, "writing")).success).toBe(true);
+    expect(englishActivityRecordSchema.safeParse(activity(25, "otro-tipo")).success).toBe(false);
+  });
+
+  it("una comida propia lleva nombre y una comida del día; la proteína puede no saberse", () => {
+    const own = (changes: Record<string, unknown>) => ({ ...base, meal: "breakfast", name: "Chipá", protein: 12, ...changes });
+    expect(ownMealRecordSchema.safeParse(own({})).success).toBe(true);
+    expect(ownMealRecordSchema.safeParse(own({ protein: null })).success).toBe(true);
+    expect(ownMealRecordSchema.safeParse(own({ protein: -1 })).success).toBe(false);
+    expect(ownMealRecordSchema.safeParse(own({ name: "" })).success).toBe(false);
+    expect(ownMealRecordSchema.safeParse(own({ meal: "brunch" })).success).toBe(false);
   });
 });
