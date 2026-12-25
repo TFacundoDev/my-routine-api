@@ -19,6 +19,7 @@ export function configureApp(app: NestExpressApplication): void {
   app.useBodyParser("json", { limit: MAX_BODY });
   const env = app.get<Env>(ENV);
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: false, maxAge: 600 });
+  app.disable("x-powered-by");
   app.enableShutdownHooks();
 }
 

@@ -1,4 +1,4 @@
-import { Global, Inject, Module, type OnApplicationShutdown } from "@nestjs/common";
+import { Global, Inject, Logger, Module, type OnApplicationShutdown } from "@nestjs/common";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { ENV } from "../config/config.module";
@@ -14,7 +14,14 @@ export type Database = NodePgDatabase;
     {
       provide: PG_POOL,
       inject: [ENV],
-      useFactory: (env: Env) => new Pool({ connectionString: env.DATABASE_URL, max: 10 }),
+      useFactory: (env: Env) => {
+        const pool = new Pool({ connectionString: env.DATABASE_URL, max: 10, connectionTimeoutMillis: 10_000 });
+        // La base corta cada tanto las conexiones en reposo. Sin nadie escuchando ese error, Node cierra
+        // todo el proceso; el pool ya descarta esa conexión y abre otra en el próximo pedido.
+        const logger = new Logger("Database");
+        pool.on("error", (error) => logger.warn(`Se cortó una conexión en reposo: ${error.message}`));
+        return pool;
+      },
     },
     { provide: DATABASE, inject: [PG_POOL], useFactory: (pool: Pool): Database => drizzle(pool) },
   ],

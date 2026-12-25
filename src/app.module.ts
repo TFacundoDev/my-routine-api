@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD, APP_PIPE } from "@nestjs/core";
-import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { ThrottlerModule } from "@nestjs/throttler";
 import { randomUUID } from "node:crypto";
 import { LoggerModule } from "nestjs-pino";
 import { ZodValidationPipe } from "nestjs-zod";
@@ -18,6 +18,7 @@ import type { Env } from "./shared/config/env";
 import { DatabaseModule } from "./shared/database/database.module";
 import { HealthController } from "./shared/health/health.controller";
 import { ProblemDetailsFilter } from "./shared/http/problem-details.filter";
+import { UserThrottlerGuard } from "./shared/http/user-throttler.guard";
 import { ClockModule } from "./shared/infrastructure/clock.module";
 
 /** Todos los tipos de registro que se sincronizan, aportados por cada módulo. */
@@ -61,7 +62,7 @@ export const SYNCABLE_TYPES = [
   ],
   controllers: [HealthController],
   providers: [
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: UserThrottlerGuard },
     { provide: APP_PIPE, useClass: ZodValidationPipe },
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },
   ],
