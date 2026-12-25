@@ -29,6 +29,13 @@
       "when": 1797862345221,
       "tag": "0003_categorias_y_notas",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798213047545,
+      "tag": "0004_comidas_propias",
+      "breakpoints": true
     }
   ]
 }

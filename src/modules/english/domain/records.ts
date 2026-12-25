@@ -15,7 +15,7 @@ export const wordRecordSchema = baseRecordSchema
 export const englishActivityRecordSchema = baseRecordSchema
   .extend({
     key: z.string().min(1),
-    category: z.enum(["listening", "speaking", "vocabulary"]),
+    category: z.enum(["listening", "speaking", "writing", "vocabulary"]),
     title: z.string().min(1),
     minutes: z.number().int().positive(),
     how: z.string(),

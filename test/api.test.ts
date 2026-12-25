@@ -1,4 +1,4 @@
-import { type INestApplication } from "@nestjs/common";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
@@ -6,7 +6,7 @@ import { configureApp } from "../src/app.factory";
 import { AppModule } from "../src/app.module";
 import { newUser, record, sessionFor, TEST_SECRET } from "./helpers";
 
-let app: INestApplication;
+let app: NestExpressApplication;
 
 beforeAll(async () => {
   Object.assign(process.env, {
@@ -18,7 +18,7 @@ beforeAll(async () => {
     LOG_LEVEL: "silent",
   });
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-  app = moduleRef.createNestApplication({ logger: false });
+  app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app);
   await app.init();
 });
@@ -222,6 +222,44 @@ describe("API (pedidos HTTP completos)", () => {
     const pulled = await http().get("/sync/pull").set("authorization", `Bearer ${token}`).expect(200);
     const types = pulled.body.changes.map((c: { type: string }) => c.type);
     expect(types.sort()).toEqual(["learningNotes", "topicCategories", "topics", "topics"]);
+  });
+
+  it("dos dispositivos agregan una comida propia cada uno sin conexión: se conservan las dos, y borrar una no toca la otra", async () => {
+    const token = await sessionFor(newUser());
+    const push = (changes: unknown[]) => http().post("/sync/push").set("authorization", `Bearer ${token}`).send({ changes }).expect(200);
+    const chipa = record({ meal: "breakfast", name: "Chipá con mate cocido", protein: 12 });
+    const guiso = record({ meal: "lunch", name: "Guiso de arroz", protein: null });
+    await push([{ type: "ownMeals", record: chipa }]);
+    await push([{ type: "ownMeals", record: guiso }]);
+    const later = new Date(Date.parse(chipa.updatedAt) + 60_000).toISOString();
+    await push([{ type: "ownMeals", record: { ...chipa, updatedAt: later, deletedAt: later } }]);
+
+    const pulled = await http().get("/sync/pull?since=0").set("authorization", `Bearer ${token}`).expect(200);
+    const live = pulled.body.changes.filter((c: { record: { deletedAt: string | null } }) => c.record.deletedAt === null);
+    expect(live.map((c: { record: { name: string } }) => c.record.name)).toEqual(["Guiso de arroz"]);
+    expect(pulled.body.changes).toHaveLength(2);
+  });
+
+  it("acepta actividades de inglés de escritura", async () => {
+    const token = await sessionFor(newUser());
+    const activity = record({ key: "write-day", category: "writing", title: "Contá tu día", minutes: 15, how: "", why: "", position: 0 });
+    const res = await http()
+      .post("/sync/push")
+      .set("authorization", `Bearer ${token}`)
+      .send({ changes: [{ type: "englishActivities", record: activity }] })
+      .expect(200);
+    expect(res.body.results[0].status).toBe("applied");
+  });
+
+  it("acepta un lote completo de 500 cambios, aunque pese más de 100 KB", async () => {
+    const token = await sessionFor(newUser());
+    const words = Array.from({ length: 500 }, (_, i) =>
+      record({ word: `word-${i}`, translation: "una traducción larga", sentence: "A sentence with the word. ".repeat(4), learned: false }),
+    );
+    const body = { changes: words.map((w) => ({ type: "words", record: w })) };
+    expect(JSON.stringify(body).length).toBeGreaterThan(100 * 1024);
+    const res = await http().post("/sync/push").set("authorization", `Bearer ${token}`).send(body).expect(200);
+    expect(res.body.results.every((r: { status: string }) => r.status === "applied")).toBe(true);
   });
 
   it("un cuerpo mal formado responde 400 con el detalle de cada campo", async () => {

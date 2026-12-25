@@ -1,5 +1,6 @@
 import { type INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
 import { Logger } from "nestjs-pino";
 import { cleanupOpenApiDoc } from "nestjs-zod";
@@ -7,8 +8,15 @@ import { AppModule } from "./app.module";
 import { ENV } from "./shared/config/config.module";
 import type { Env } from "./shared/config/env";
 
+/**
+ * Tamaño máximo de un envío. La app manda hasta 500 cambios juntos: con el límite de fábrica (100 KB)
+ * un lote grande se rechazaba siempre y ese dispositivo no volvía a sincronizar.
+ */
+const MAX_BODY = "2mb";
+
 /** Configuración común a la API real, a la generación del contrato y a los tests. */
-export function configureApp(app: INestApplication): void {
+export function configureApp(app: NestExpressApplication): void {
+  app.useBodyParser("json", { limit: MAX_BODY });
   const env = app.get<Env>(ENV);
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: false, maxAge: 600 });
   app.enableShutdownHooks();
@@ -24,8 +32,8 @@ export function buildOpenApi(app: INestApplication): OpenAPIObject {
   return cleanupOpenApiDoc(SwaggerModule.createDocument(app, config));
 }
 
-export async function createApp(): Promise<INestApplication> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+export async function createApp(): Promise<NestExpressApplication> {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
   configureApp(app);
   return app;
