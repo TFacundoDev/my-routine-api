@@ -103,6 +103,90 @@
           "sincronización"
         ]
       }
+    },
+    "/dictionary/meanings": {
+      "get": {
+        "operationId": "DictionaryController_meanings",
+        "parameters": [
+          {
+            "name": "word",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeaningsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Significados de una palabra en inglés, con su contexto. Lista vacía: no existe.",
+        "tags": [
+          "diccionario"
+        ]
+      }
+    },
+    "/dictionary/sentences": {
+      "get": {
+        "operationId": "DictionaryController_sentences",
+        "parameters": [
+          {
+            "name": "word",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "meaning",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentencesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Oraciones de ejemplo de una palabra con un significado.",
+        "tags": [
+          "diccionario"
+        ]
+      }
     }
   },
   "info": {
@@ -239,6 +323,78 @@
           "changes",
           "cursor",
           "hasMore"
+        ]
+      },
+      "MeaningsDto": {
+        "type": "object",
+        "properties": {
+          "meanings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "translation": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "partOfSpeech": {
+                  "type": "string",
+                  "enum": [
+                    "noun",
+                    "verb",
+                    "adjective",
+                    "adverb",
+                    "phrase",
+                    "other"
+                  ]
+                },
+                "context": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                }
+              },
+              "required": [
+                "translation",
+                "partOfSpeech",
+                "context"
+              ]
+            }
+          }
+        },
+        "required": [
+          "meanings"
+        ]
+      },
+      "SentencesDto": {
+        "type": "object",
+        "properties": {
+          "sentences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "translation": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                }
+              },
+              "required": [
+                "text",
+                "translation"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sentences"
         ]
       }
     }

@@ -3,13 +3,23 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import { Client, type Pool } from "pg";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { configureApp } from "../src/app.factory";
 import { AppModule } from "../src/app.module";
+import { WordExpert } from "../src/modules/dictionary/application/word-expert";
+import { fail, ok } from "../src/shared/domain/result";
 import { PG_POOL } from "../src/shared/database/database.module";
 import { newUser, record, sessionFor, TEST_SECRET } from "./helpers";
 
 let app: NestExpressApplication;
+
+const rama = { translation: "rama", partOfSpeech: "noun", context: "en Git, una línea de trabajo separada" };
+const example = { text: "I pushed the branch.", translation: "Subí la rama." };
+/** En lugar de Gemini: las pruebas no salen a internet ni gastan cupo. */
+const expert = {
+  meanings: vi.fn((word: string) => Promise.resolve(word === "caido" ? fail("unavailable") : ok([rama]))),
+  sentences: vi.fn(() => Promise.resolve(ok([example]))),
+};
 
 beforeAll(async () => {
   Object.assign(process.env, {
@@ -20,7 +30,10 @@ beforeAll(async () => {
     CORS_ORIGINS: "http://localhost:3000",
     LOG_LEVEL: "silent",
   });
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(WordExpert)
+    .useValue(expert)
+    .compile();
   app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app);
   await app.init();
@@ -326,5 +339,31 @@ describe("API (pedidos HTTP completos)", () => {
     await admin.end();
     await new Promise((resolve) => setTimeout(resolve, 200));
     await http().get("/health").expect(200, { status: "ok" });
+  });
+
+  it("el diccionario consulta una sola vez por palabra, aunque la escriban distinto personas distintas", async () => {
+    const ask = async (path: string) =>
+      http()
+        .get(path)
+        .set("authorization", `Bearer ${await sessionFor(newUser())}`);
+    expect((await ask("/dictionary/meanings?word=Branch")).body).toEqual({ meanings: [rama] });
+    expect((await ask("/dictionary/meanings?word=%20%20BRANCH%20")).body).toEqual({ meanings: [rama] });
+    expect(expert.meanings).toHaveBeenCalledTimes(1);
+    expect(expert.meanings).toHaveBeenCalledWith("branch");
+
+    expect((await ask("/dictionary/sentences?word=branch&meaning=rama")).body).toEqual({ sentences: [example] });
+    expect((await ask("/dictionary/sentences?word=Branch&meaning=rama")).body).toEqual({ sentences: [example] });
+    expect(expert.sentences).toHaveBeenCalledTimes(1);
+  });
+
+  it("el diccionario pide sesión, rechaza textos largos y avisa si no está disponible", async () => {
+    await http().get("/dictionary/meanings?word=branch").expect(401);
+    const auth = `Bearer ${await sessionFor(newUser())}`;
+    await http()
+      .get(`/dictionary/meanings?word=${"x".repeat(80)}`)
+      .set("authorization", auth)
+      .expect(400);
+    const down = await http().get("/dictionary/meanings?word=caido").set("authorization", auth).expect(503);
+    expect(down.body).toMatchObject({ title: "No disponible", status: 503 });
   });
 });

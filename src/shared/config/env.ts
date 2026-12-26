@@ -10,6 +10,9 @@ export const envSchema = z.object({
   /** Solo para proyectos con clave simétrica (HS256). Si no está, se usan las claves públicas (JWKS). */
   // Un valor vacío (por ejemplo, el campo en blanco en el panel de Render) cuenta como "no está".
   SUPABASE_JWT_SECRET: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
+  /** Clave de Gemini (Google AI Studio) para el diccionario. Sin ella la API funciona igual, sin significados automáticos. */
+  GEMINI_API_KEY: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(1).optional()),
+  GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
   CORS_ORIGINS: z
     .string()
     .default("")
