@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test } from "@nestjs/testing";
 import { Client, type Pool } from "pg";
@@ -199,6 +200,31 @@ describe("API (pedidos HTTP completos)", () => {
     const pulled = await http().get("/sync/pull").set("authorization", `Bearer ${token}`).expect(200);
     const live = pulled.body.changes.filter((c: { record: { deletedAt: string | null } }) => c.record.deletedAt === null);
     expect(live.map((c: { record: { blockId: string } }) => c.record.blockId).sort()).toEqual(["manana", "tarde"]);
+  });
+
+  it("varias ideas del mismo proyecto hechas el mismo día se guardan todas", async () => {
+    const user = await sessionFor(newUser());
+    const auth = { authorization: `Bearer ${user}` };
+    const at = "2026-12-26T12:58:00.000Z";
+    const idea = (taskId: string) => ({
+      type: "studyLogs",
+      record: {
+        id: randomUUID(),
+        date: "2026-12-26",
+        target: "project",
+        refId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        blockId: "tarde",
+        taskId,
+        createdAt: at,
+        updatedAt: at,
+        deletedAt: null,
+      },
+    });
+    const res = await http()
+      .post("/sync/push")
+      .set(auth)
+      .send({ changes: [idea("a"), idea("b"), idea("c")] });
+    expect((res.body as { results: Array<{ status: string }> }).results.map((r) => r.status)).toEqual(["applied", "applied", "applied"]);
   });
 
   it("acepta categorías de temas, temas con categoría y notas del día", async () => {
