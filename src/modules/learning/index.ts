@@ -4,6 +4,7 @@ import {
   inboxItemRecordSchema,
   learningNoteRecordSchema,
   projectRecordSchema,
+  studyLogKey,
   studyLogRecordSchema,
   topicCategoryRecordSchema,
   topicItemRecordSchema,
@@ -43,10 +44,7 @@ export const learningSyncableTypes: SyncableType[] = [
   {
     type: "studyLogs",
     schema: studyLogRecordSchema,
-    // Una sola vez por día cada concepto o proyecto (y por bloque, si el día tiene varios de aprendizaje).
-    // Sin bloque la clave queda como antes, así los registros viejos no cambian.
-    naturalKey: (r) =>
-      `${String(r.date)}|${String(r.target)}|${String(r.refId)}${typeof r.blockId === "string" && r.blockId ? `|${r.blockId}` : ""}`,
+    naturalKey: studyLogKey,
     table: studyLogsTable,
   },
   {
