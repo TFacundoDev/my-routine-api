@@ -21,6 +21,7 @@ const TITLES: Record<number, string> = {
   413: "Pedido demasiado grande",
   429: "Demasiados pedidos",
   500: "Error interno",
+  503: "No disponible",
 };
 
 @Catch()

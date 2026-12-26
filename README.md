@@ -17,6 +17,13 @@ La app guarda todo en el dispositivo y sincroniza en segundo plano con dos endpo
 - `POST /sync/push`: el dispositivo envía un lote de cambios; la respuesta dice qué pasó con cada uno (`applied`, `unchanged`, `stale`, `superseded` o `rejected`).
 - `GET /sync/pull?since=N`: devuelve los cambios con versión mayor a `N`, en orden, con el `cursor` para el próximo pedido.
 
+Además, el diccionario ayuda a completar las palabras de inglés:
+
+- `GET /dictionary/meanings?word=branch`: significados con su contexto.
+- `GET /dictionary/sentences?word=branch&meaning=rama`: oraciones de ejemplo.
+
+Primero busca en la base, compartida por todos los usuarios; si la palabra no está, consulta a Gemini y la guarda ([ADR 0012](docs/adr/0012-diccionario-con-gemini.md)).
+
 Todo pedido necesita la sesión de Supabase (`Authorization: Bearer ...`), salvo `GET /health`. El contrato completo está en [`openapi.json`](openapi.json) y, con la API corriendo, en `/docs`.
 
 ## Desarrollo
@@ -52,6 +59,7 @@ En Render (plan gratis) con la imagen Docker del repo; la configuración está e
 - Con `MIGRATE_ON_START=true` (ya está en `render.yaml`), la API aplica las migraciones pendientes al arrancar y después atiende.
 - `DATABASE_URL`: la conexión del **pooler de Supabase en modo sesión** (puerto 5432).
 - `CORS_ORIGINS`: los dominios de la app, separados por coma.
+- `GEMINI_API_KEY`: clave de [Google AI Studio](https://aistudio.google.com) para el diccionario. Sin ella el resto funciona igual.
 - `SUPABASE_JWT_SECRET`: solo si el proyecto firma las sesiones con el secreto viejo (HS256).
 
 ## Estructura
@@ -62,6 +70,7 @@ src/
     sync/            sincronización: reglas de conflicto, casos de uso, puertos y adaptador PostgreSQL
     settings/ today/ gym/ nutrition/ english/ learning/ progress/
                      cada uno: domain/ (reglas de sus registros) e infrastructure/ (sus tablas)
+    dictionary/      significados y oraciones de palabras, con Gemini y lo guardado en la base
   shared/            configuración, base de datos, sesión, reloj, formato de errores, salud
 drizzle/             migraciones SQL versionadas
 test/                pruebas de integración y de API

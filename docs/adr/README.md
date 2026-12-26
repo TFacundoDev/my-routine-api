@@ -15,3 +15,4 @@ Cada archivo documenta una decisión: el contexto, las opciones, lo que se eligi
 | [0009](0009-pruebas-y-calidad.md)                       | Pruebas en tres niveles y calidad en cada PR                    | Aceptada |
 | [0010](0010-nestjs-en-lugar-de-aspnet.md)               | NestJS en lugar de ASP.NET Core                                 | Aceptada |
 | [0011](0011-render-gratis-migraciones-al-arrancar.md)   | Render gratis: migraciones al arrancar y conexión por el pooler | Aceptada |
+| [0012](0012-diccionario-con-gemini.md)                  | Diccionario con Gemini y lo consultado guardado para todos      | Aceptada |
