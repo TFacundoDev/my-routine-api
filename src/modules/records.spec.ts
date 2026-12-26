@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { englishActivityRecordSchema } from "./english/domain/records";
 import { dayLogRecordSchema } from "./today/domain/records";
 import { routineRecordSchema } from "./gym/domain/records";
-import { learningNoteRecordSchema, studyLogRecordSchema, topicRecordSchema } from "./learning/domain/records";
+import { learningNoteRecordSchema, studyLogKey, studyLogRecordSchema, topicRecordSchema } from "./learning/domain/records";
 import { ownMealRecordSchema } from "./nutrition/domain/records";
 import { bodyWeightRecordSchema } from "./progress/domain/records";
 import { settingsRecordSchema } from "./settings/domain/records";
@@ -136,5 +136,12 @@ describe("reglas que valida la API por módulo", () => {
     expect(ownMealRecordSchema.safeParse(own({ protein: -1 })).success).toBe(false);
     expect(ownMealRecordSchema.safeParse(own({ name: "" })).success).toBe(false);
     expect(ownMealRecordSchema.safeParse(own({ meal: "brunch" })).success).toBe(false);
+  });
+
+  it("en un día se pueden hacer varias ideas del mismo proyecto; lo anotado sin idea conserva su clave", () => {
+    const log = { ...base, date: "2026-12-26", target: "project", refId: "cva" };
+    expect(studyLogKey(log)).toBe("2026-12-26|project|cva");
+    expect(studyLogKey({ ...log, blockId: "tarde" })).toBe("2026-12-26|project|cva|tarde");
+    expect(studyLogKey({ ...log, blockId: "tarde", taskId: "a" })).not.toBe(studyLogKey({ ...log, blockId: "tarde", taskId: "b" }));
   });
 });
