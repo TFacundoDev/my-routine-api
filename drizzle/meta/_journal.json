@@ -50,6 +50,13 @@
       "when": 1798378007398,
       "tag": "0006_rehacer_expresiones",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798378353008,
+      "tag": "0007_voz",
+      "breakpoints": true
     }
   ]
 }

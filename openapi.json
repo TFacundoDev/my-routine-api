@@ -187,6 +187,44 @@
           "diccionario"
         ]
       }
+    },
+    "/dictionary/speech": {
+      "get": {
+        "operationId": "DictionaryController_speech",
+        "parameters": [
+          {
+            "name": "text",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 400,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Un texto en inglés leído por la voz de IA. 429: ya se generaron los audios del día.",
+        "tags": [
+          "diccionario"
+        ]
+      }
     }
   },
   "info": {

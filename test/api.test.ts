@@ -6,6 +6,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { configureApp } from "../src/app.factory";
 import { AppModule } from "../src/app.module";
+import { Voice } from "../src/modules/dictionary/application/voice";
 import { WordExpert } from "../src/modules/dictionary/application/word-expert";
 import { fail, ok } from "../src/shared/domain/result";
 import { PG_POOL } from "../src/shared/database/database.module";
@@ -21,6 +22,9 @@ const expert = {
   sentences: vi.fn(() => Promise.resolve(ok([example]))),
 };
 
+const wav = Buffer.from("RIFF1234WAVE");
+const voice = { say: vi.fn((text: string) => Promise.resolve(text === "caido" ? fail("unavailable") : ok(wav))) };
+
 beforeAll(async () => {
   Object.assign(process.env, {
     NODE_ENV: "test",
@@ -33,6 +37,8 @@ beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(WordExpert)
     .useValue(expert)
+    .overrideProvider(Voice)
+    .useValue(voice)
     .compile();
   app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app);
@@ -365,5 +371,24 @@ describe("API (pedidos HTTP completos)", () => {
       .expect(400);
     const down = await http().get("/dictionary/meanings?word=caido").set("authorization", auth).expect(503);
     expect(down.body).toMatchObject({ title: "No disponible", status: 503 });
+  });
+
+  it("la voz de IA lee una palabra, la guarda para todos y corta al llegar al límite del día", async () => {
+    await http().get("/dictionary/speech?text=branch").expect(401);
+    const auth = `Bearer ${await sessionFor(newUser())}`;
+    const listen = (text: string, session = auth) =>
+      http().get("/dictionary/speech").query({ text }).set("authorization", session).responseType("blob");
+
+    const first = await listen("Branch").expect(200).expect("content-type", "audio/wav");
+    expect(first.body).toEqual(wav);
+    expect(first.headers["cache-control"]).toContain("private");
+    await listen("branch").expect(200);
+    expect(voice.say).toHaveBeenCalledTimes(1);
+
+    await listen("caido").expect(503);
+    for (let i = 1; i < 20; i++) await listen(`word${"a".repeat(i)}`).expect(200);
+    await listen("merge").expect(429);
+    await listen("branch").expect(200);
+    await listen("merge", `Bearer ${await sessionFor(newUser())}`).expect(200);
   });
 });

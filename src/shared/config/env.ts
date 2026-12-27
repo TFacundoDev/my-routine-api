@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+/** Varios valores separados por coma. */
+const list = z
+  .string()
+  .default("")
+  .transform((value) =>
+    value
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  );
+
 /** Variables de entorno de la API. Se validan al arrancar: si falta algo, la API no levanta. */
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -13,15 +24,12 @@ export const envSchema = z.object({
   /** Clave de Gemini (Google AI Studio) para el diccionario. Sin ella la API funciona igual, sin significados automáticos. */
   GEMINI_API_KEY: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(1).optional()),
   GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
-  CORS_ORIGINS: z
-    .string()
-    .default("")
-    .transform((value) =>
-      value
-        .split(",")
-        .map((origin) => origin.trim())
-        .filter(Boolean),
-    ),
+  /** Voz de IA del juego de palabras. Usa la misma clave. */
+  GEMINI_VOICE_MODEL: z.string().min(1).default("gemini-3.8-flash-tts"),
+  GEMINI_VOICE: z.string().min(1).default("Kore"),
+  /** Ids de usuario sin límite diario de audios nuevos, separados por coma. */
+  VOICE_UNLIMITED_USERS: list,
+  CORS_ORIGINS: list,
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 
