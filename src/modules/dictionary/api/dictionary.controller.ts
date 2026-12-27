@@ -1,11 +1,13 @@
-import { Controller, Get, Query, ServiceUnavailableException } from "@nestjs/common";
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { Controller, Get, Header, HttpException, HttpStatus, Query, ServiceUnavailableException, StreamableFile } from "@nestjs/common";
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
+import { CurrentUserId } from "@/shared/auth/current-user.decorator";
 import type { Result } from "@/shared/domain/result";
 import { LookUpWord } from "../application/look-up-word";
+import { Pronounce } from "../application/pronounce";
 import { SuggestSentences } from "../application/suggest-sentences";
 import type { ExpertError } from "../application/word-expert";
-import { MeaningsDto, MeaningsQueryDto, SentencesDto, SentencesQueryDto } from "./dictionary.dto";
+import { MeaningsDto, MeaningsQueryDto, SentencesDto, SentencesQueryDto, SpeechQueryDto } from "./dictionary.dto";
 
 // Límite propio, más bajo que el general: cada palabra nueva gasta del cupo gratis de la IA.
 @Throttle({ default: { ttl: 60_000, limit: 30 } })
@@ -16,6 +18,7 @@ export class DictionaryController {
   constructor(
     private readonly lookUpWord: LookUpWord,
     private readonly suggestSentences: SuggestSentences,
+    private readonly pronounce: Pronounce,
   ) {}
 
   @Get("meanings")
@@ -30,6 +33,21 @@ export class DictionaryController {
   @ApiOkResponse({ type: SentencesDto })
   async sentences(@Query() { word, meaning }: SentencesQueryDto): Promise<SentencesDto> {
     return { sentences: valueOf(await this.suggestSentences.execute(word, meaning)) };
+  }
+
+  @Get("speech")
+  @ApiOperation({ summary: "Un texto en inglés leído por la voz de IA. 429: ya se generaron los audios del día." })
+  @ApiProduces("audio/wav")
+  @ApiOkResponse({ schema: { type: "string", format: "binary" } })
+  // El dispositivo lo guarda: volver a escucharlo no hace otro pedido.
+  @Header("Cache-Control", "private, max-age=31536000, immutable")
+  async speech(@CurrentUserId() userId: string, @Query() { text }: SpeechQueryDto): Promise<StreamableFile> {
+    const audio = await this.pronounce.execute(userId, text);
+    if (!audio.ok && audio.error === "limit") {
+      throw new HttpException("Ya usaste los audios nuevos de hoy.", HttpStatus.TOO_MANY_REQUESTS);
+    }
+    if (!audio.ok) throw new ServiceUnavailableException("La voz no está disponible en este momento.");
+    return new StreamableFile(audio.value, { type: "audio/wav", length: audio.value.length });
   }
 }
 

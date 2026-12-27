@@ -29,6 +29,9 @@ services:
       # Clave de Google AI Studio para los significados y las oraciones. Sin ella, el diccionario responde 503.
       - key: GEMINI_API_KEY
         sync: false
+      # Tu id de usuario (Supabase → Authentication → Users): sin límite diario de la voz de IA. Varios, separados por coma.
+      - key: VOICE_UNLIMITED_USERS
+        sync: false
       # Dominios de la app separados por coma (producción y vista previa de Vercel).
       - key: CORS_ORIGINS
         sync: false

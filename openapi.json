@@ -113,7 +113,7 @@
             "required": true,
             "in": "query",
             "schema": {
-              "maxLength": 200,
+              "maxLength": 400,
               "type": "string"
             }
           }
@@ -150,7 +150,7 @@
             "required": true,
             "in": "query",
             "schema": {
-              "maxLength": 200,
+              "maxLength": 400,
               "type": "string"
             }
           },
@@ -160,7 +160,7 @@
             "in": "query",
             "schema": {
               "minLength": 1,
-              "maxLength": 80,
+              "maxLength": 200,
               "type": "string"
             }
           }
@@ -183,6 +183,44 @@
           }
         ],
         "summary": "Oraciones de ejemplo de una palabra con un significado.",
+        "tags": [
+          "diccionario"
+        ]
+      }
+    },
+    "/dictionary/speech": {
+      "get": {
+        "operationId": "DictionaryController_speech",
+        "parameters": [
+          {
+            "name": "text",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 400,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Un texto en inglés leído por la voz de IA. 429: ya se generaron los audios del día.",
         "tags": [
           "diccionario"
         ]
@@ -336,7 +374,7 @@
                 "translation": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 60
+                  "maxLength": 400
                 },
                 "partOfSpeech": {
                   "type": "string",

@@ -47,6 +47,14 @@ describe("buscar los significados", () => {
   });
 });
 
+describe("traducir una oración", () => {
+  it("se responde, pero no queda guardada para los demás", async () => {
+    const lookUp = new LookUpWord(store, expert);
+    expect(await lookUp.execute("Are you here for a hang?")).toEqual(ok([rama]));
+    expect(store.entries.size).toBe(0);
+  });
+});
+
 describe("sugerir oraciones", () => {
   it("las de un significado del diccionario se guardan para todos", async () => {
     store.entries.set("branch", [rama]);

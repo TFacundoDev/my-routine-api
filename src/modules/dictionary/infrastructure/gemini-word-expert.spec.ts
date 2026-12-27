@@ -34,6 +34,21 @@ describe("Gemini", () => {
     expect(await expert.meanings("branch")).toEqual(ok([meaning("rama"), meaning("sucursal")]));
   });
 
+  it("de una expresión y de una oración pide la traducción entera, y no la corta en la coma", async () => {
+    const ask = async (word: string, translation: string) => {
+      const { request, expert } = expertWith(() => Promise.resolve(reply({ meanings: [meaning(translation)] })));
+      const answer = await expert.meanings(word);
+      return { prompt: JSON.parse(request.mock.calls[0]![1]?.body as string).contents[0].parts[0].text as string, answer };
+    };
+    const expression = await ask("here for a hang", "acá, para pasar el rato");
+    expect(expression.prompt).toContain("COMPLETE expression");
+    expect(expression.answer).toEqual(ok([meaning("acá para pasar el rato")]));
+    const sentence = await ask("If you can, call me.", "Si podés, llamame.");
+    expect(sentence.prompt).toContain("COMPLETE English text");
+    expect(sentence.answer).toEqual(ok([meaning("Si podés, llamame.")]));
+    expect((await ask("branch", "rama")).prompt).not.toContain("COMPLETE");
+  });
+
   it("si algo sale mal avisa que no está disponible, sin romper la API", async () => {
     const cases: Array<() => Promise<Response>> = [
       () => Promise.resolve(reply({}, 429)),
