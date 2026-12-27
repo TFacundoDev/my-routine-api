@@ -43,6 +43,13 @@
       "when": 1798295494205,
       "tag": "0005_diccionario",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798378007398,
+      "tag": "0006_rehacer_expresiones",
+      "breakpoints": true
     }
   ]
 }

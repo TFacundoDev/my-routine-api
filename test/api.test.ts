@@ -360,7 +360,7 @@ describe("API (pedidos HTTP completos)", () => {
     await http().get("/dictionary/meanings?word=branch").expect(401);
     const auth = `Bearer ${await sessionFor(newUser())}`;
     await http()
-      .get(`/dictionary/meanings?word=${"x".repeat(80)}`)
+      .get(`/dictionary/meanings?word=${"x".repeat(201)}`)
       .set("authorization", auth)
       .expect(400);
     const down = await http().get("/dictionary/meanings?word=caido").set("authorization", auth).expect(503);

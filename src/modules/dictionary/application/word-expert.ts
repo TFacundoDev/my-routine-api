@@ -9,7 +9,7 @@ export type ExpertError = "unavailable";
  * para cambiarlo se escribe otro adaptador.
  */
 export abstract class WordExpert {
-  /** Significados más usados, en orden. Lista vacía: la palabra no existe. */
+  /** Significados más usados, en orden. De una expresión o una oración, siempre del texto entero. Lista vacía: no existe. */
   abstract meanings(word: string): Promise<Result<Meaning[], ExpertError>>;
   /** Oraciones de ejemplo con ese significado. */
   abstract sentences(word: string, meaning: string): Promise<Result<Sentence[], ExpertError>>;

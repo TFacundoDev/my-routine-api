@@ -113,7 +113,7 @@
             "required": true,
             "in": "query",
             "schema": {
-              "maxLength": 200,
+              "maxLength": 400,
               "type": "string"
             }
           }
@@ -150,7 +150,7 @@
             "required": true,
             "in": "query",
             "schema": {
-              "maxLength": 200,
+              "maxLength": 400,
               "type": "string"
             }
           },
@@ -160,7 +160,7 @@
             "in": "query",
             "schema": {
               "minLength": 1,
-              "maxLength": 80,
+              "maxLength": 200,
               "type": "string"
             }
           }
@@ -336,7 +336,7 @@
                 "translation": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 60
+                  "maxLength": 400
                 },
                 "partOfSpeech": {
                   "type": "string",

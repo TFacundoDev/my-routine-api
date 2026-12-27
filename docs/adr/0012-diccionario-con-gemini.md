@@ -17,12 +17,13 @@ Al anotar una palabra en inglés, la app tiene que ofrecer sus significados con 
 - La app nunca habla con Gemini: la clave está solo en la API.
 - Las respuestas se guardan por palabra **normalizada** (sin distinguir mayúsculas ni espacios de más) y sirven para todos los usuarios.
 - Solo se comparte lo que respondió Gemini. Lo que escribe cada persona queda en su cuenta, y las oraciones pedidas con un significado propio no se guardan.
+- También se traducen expresiones y oraciones enteras, de hasta 200 caracteres. Una oración (más de 6 palabras, o varias que terminan en un signo) no se guarda: la escribió una persona y puede contar algo suyo.
 - No se guardan los errores ni las palabras que no existen.
 - Lo que devuelve se valida con Zod. Cualquier falla termina en un 503 y la app sigue funcionando.
 - El modelo se elige con `GEMINI_MODEL`: Google los renueva seguido.
 
 ## Consecuencias
 
-- En el plan gratis, Google puede usar lo que se le manda para mejorar sus productos. Solo viajan la palabra y el significado, nunca datos de la persona.
+- En el plan gratis, Google puede usar lo que se le manda para mejorar sus productos. Viajan el texto a traducir y el significado, sin decir de quién son.
 - Hay un cupo diario. Al guardar lo consultado, cada palabra lo gasta una sola vez.
 - Una respuesta equivocada queda guardada: se corrige borrando esa fila de `dictionary_entries`.
