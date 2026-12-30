@@ -1,4 +1,4 @@
-import { Controller, Get, Header, HttpException, HttpStatus, Query, ServiceUnavailableException, StreamableFile } from "@nestjs/common";
+import { Controller, Get, Header, HttpException, Query, ServiceUnavailableException, StreamableFile } from "@nestjs/common";
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { Requires } from "@/modules/accounts";
@@ -8,6 +8,7 @@ import { LookUpWord } from "../application/look-up-word";
 import { Pronounce } from "../application/pronounce";
 import { SuggestSentences } from "../application/suggest-sentences";
 import type { ExpertError } from "../application/word-expert";
+import { DailyLimitException } from "./daily-limit.exception";
 import { MeaningsDto, MeaningsQueryDto, SentencesDto, SentencesQueryDto, SpeechQueryDto } from "./dictionary.dto";
 
 // Límite propio, más bajo que el general: cada palabra nueva gasta del cupo gratis de la IA.
@@ -25,36 +26,37 @@ export class DictionaryController {
   ) {}
 
   @Get("meanings")
-  @ApiOperation({ summary: "Significados de una palabra en inglés, con su contexto. Lista vacía: no existe." })
+  @ApiOperation({ summary: "Significados de una palabra en inglés, con su contexto. Lista vacía: no existe. 429: límite del día." })
   @ApiOkResponse({ type: MeaningsDto })
-  async meanings(@Query() { word }: MeaningsQueryDto): Promise<MeaningsDto> {
-    return { meanings: valueOf(await this.lookUpWord.execute(word)) };
+  async meanings(@CurrentUserId() userId: string, @Query() { word }: MeaningsQueryDto): Promise<MeaningsDto> {
+    return { meanings: valueOf(await this.lookUpWord.execute(userId, word)) };
   }
 
   @Get("sentences")
-  @ApiOperation({ summary: "Oraciones de ejemplo de una palabra con un significado." })
+  @ApiOperation({ summary: "Oraciones de ejemplo de una palabra con un significado. 429: límite del día." })
   @ApiOkResponse({ type: SentencesDto })
-  async sentences(@Query() { word, meaning }: SentencesQueryDto): Promise<SentencesDto> {
-    return { sentences: valueOf(await this.suggestSentences.execute(word, meaning)) };
+  async sentences(@CurrentUserId() userId: string, @Query() { word, meaning }: SentencesQueryDto): Promise<SentencesDto> {
+    return { sentences: valueOf(await this.suggestSentences.execute(userId, word, meaning)) };
   }
 
   @Get("speech")
-  @ApiOperation({ summary: "Un texto en inglés leído por la voz de IA. 429: ya se generaron los audios del día." })
+  @ApiOperation({ summary: "Un texto en inglés leído por la voz de IA. 429: límite del día." })
   @ApiProduces("audio/wav")
   @ApiOkResponse({ schema: { type: "string", format: "binary" } })
   // El dispositivo lo guarda: volver a escucharlo no hace otro pedido.
   @Header("Cache-Control", "private, max-age=31536000, immutable")
   async speech(@CurrentUserId() userId: string, @Query() { text }: SpeechQueryDto): Promise<StreamableFile> {
     const audio = await this.pronounce.execute(userId, text);
-    if (!audio.ok && audio.error === "limit") {
-      throw new HttpException("Ya usaste los audios nuevos de hoy.", HttpStatus.TOO_MANY_REQUESTS);
-    }
-    if (!audio.ok) throw new ServiceUnavailableException("La voz no está disponible en este momento.");
+    if (!audio.ok) throw errorFor(audio.error);
     return new StreamableFile(audio.value, { type: "audio/wav", length: audio.value.length });
   }
 }
 
-function valueOf<T>(result: Result<T, ExpertError>): T {
-  if (!result.ok) throw new ServiceUnavailableException("El diccionario no está disponible en este momento.");
+function errorFor(error: ExpertError | "limit"): HttpException {
+  return error === "limit" ? new DailyLimitException() : new ServiceUnavailableException("La IA no está disponible en este momento.");
+}
+
+function valueOf<T>(result: Result<T, ExpertError | "limit">): T {
+  if (!result.ok) throw errorFor(result.error);
   return result.value;
 }

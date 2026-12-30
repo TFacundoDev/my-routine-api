@@ -246,7 +246,7 @@
             "bearer": []
           }
         ],
-        "summary": "Significados de una palabra en inglés, con su contexto. Lista vacía: no existe.",
+        "summary": "Significados de una palabra en inglés, con su contexto. Lista vacía: no existe. 429: límite del día.",
         "tags": [
           "diccionario"
         ]
@@ -296,7 +296,7 @@
             "bearer": []
           }
         ],
-        "summary": "Oraciones de ejemplo de una palabra con un significado.",
+        "summary": "Oraciones de ejemplo de una palabra con un significado. 429: límite del día.",
         "tags": [
           "diccionario"
         ]
@@ -337,7 +337,7 @@
             "bearer": []
           }
         ],
-        "summary": "Un texto en inglés leído por la voz de IA. 429: ya se generaron los audios del día.",
+        "summary": "Un texto en inglés leído por la voz de IA. 429: límite del día.",
         "tags": [
           "diccionario"
         ]

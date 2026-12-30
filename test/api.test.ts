@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { configureApp } from "../src/app.factory";
 import { AppModule } from "../src/app.module";
 import { Voice } from "../src/modules/dictionary/application/voice";
-import { NEW_AUDIOS_PER_DAY } from "../src/modules/dictionary/domain/voice-quota";
+import { DAILY_LIMITS } from "../src/modules/dictionary/domain/ai-quota";
 import { WordExpert } from "../src/modules/dictionary/application/word-expert";
 import { fail, ok } from "../src/shared/domain/result";
 import { PG_POOL } from "../src/shared/database/database.module";
@@ -399,10 +399,20 @@ describe("API (pedidos HTTP completos)", () => {
     expect(voice.say).toHaveBeenCalledTimes(1);
 
     await listen("caido").expect(503);
-    for (let i = 1; i < NEW_AUDIOS_PER_DAY; i++) await listen(`word${"a".repeat(i)}`).expect(200);
-    await listen("merge").expect(429);
+    for (let i = 1; i < DAILY_LIMITS.audio; i++) await listen(`word${"a".repeat(i)}`).expect(200);
+    const limit = await http().get("/dictionary/speech?text=merge").set("authorization", session).expect(429);
+    expect(limit.body).toMatchObject({ type: "daily-limit", status: 429 });
     await listen("branch").expect(200);
     await listen("merge", await auth(await accountWith("plus"))).expect(200);
+  });
+
+  it("una cuenta plus traduce hasta el límite del día, y lo ya guardado no cuenta", async () => {
+    const session = await auth(await accountWith("plus"));
+    const ask = (path: string) => http().get(`/dictionary/${path}`).set("authorization", session);
+    for (let i = 0; i < DAILY_LIMITS.word; i++) await ask(`meanings?word=nueva${"a".repeat(i)}`).expect(200);
+    expect((await ask("meanings?word=otra").expect(429)).body).toMatchObject({ type: "daily-limit" });
+    await ask("meanings?word=nueva").expect(200);
+    await ask("sentences?word=otra&meaning=mi%20significado").expect(200);
   });
 
   it("una cuenta nueva es básica: usa la app, pero nada de lo que gasta IA", async () => {
@@ -458,7 +468,7 @@ describe("API (pedidos HTTP completos)", () => {
         number
       >;
     const before = await usage();
-    for (let i = 0; i <= NEW_AUDIOS_PER_DAY; i++) {
+    for (let i = 0; i <= DAILY_LIMITS.audio; i++) {
       await http()
         .get("/dictionary/speech")
         .query({ text: `admin${"a".repeat(i)}` })
@@ -467,7 +477,7 @@ describe("API (pedidos HTTP completos)", () => {
     }
     const after = await usage();
     expect(after.audiosPerDay).toBe(10);
-    expect(after.audiosToday - before.audiosToday).toBe(NEW_AUDIOS_PER_DAY + 1);
-    expect(after.savedAudios - before.savedAudios).toBe(NEW_AUDIOS_PER_DAY + 1);
+    expect(after.audiosToday - before.audiosToday).toBe(DAILY_LIMITS.audio + 1);
+    expect(after.savedAudios - before.savedAudios).toBe(DAILY_LIMITS.audio + 1);
   });
 });

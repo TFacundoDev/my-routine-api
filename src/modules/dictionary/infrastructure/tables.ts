@@ -1,4 +1,5 @@
 import { customType, date, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { AiUse } from "../domain/ai-quota";
 import type { Meaning, Sentence } from "../domain/entry";
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
@@ -29,13 +30,14 @@ export const dictionaryAudiosTable = pgTable("dictionary_audios", {
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
-/** Cuántos audios nuevos pidió cada usuario por día, para que uno solo no gaste el cupo de todos. */
-export const dictionaryAudioUsesTable = pgTable(
-  "dictionary_audio_uses",
+/** Cuántos pedidos de IA de cada tipo hizo cada usuario por día, para que uno solo no gaste el cupo de todos. */
+export const aiUsesTable = pgTable(
+  "ai_uses",
   {
     userId: uuid("user_id").notNull(),
     day: date("day").notNull(),
+    use: text("use").$type<AiUse>().notNull(),
     count: integer("count").notNull(),
   },
-  (t) => [primaryKey({ name: "dictionary_audio_uses_pkey", columns: [t.userId, t.day] })],
+  (t) => [primaryKey({ name: "ai_uses_pkey", columns: [t.userId, t.day, t.use] })],
 );

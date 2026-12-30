@@ -47,8 +47,10 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       problem.detail = "Los datos enviados no son válidos.";
       problem.errors = zodError.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }));
     } else if (exception instanceof HttpException) {
-      const body = exception.getResponse();
-      problem.detail = typeof body === "string" ? body : ((body as { message?: string }).message ?? exception.message);
+      const response = exception.getResponse();
+      const body: { type?: string; message?: string } = typeof response === "string" ? { message: response } : response;
+      problem.type = body.type ?? problem.type;
+      problem.detail = body.message ?? exception.message;
     } else {
       // Lo inesperado se registra completo, pero al cliente no se le muestra el detalle interno.
       this.logger.error(exception);
