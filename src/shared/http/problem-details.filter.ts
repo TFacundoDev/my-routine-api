@@ -18,6 +18,7 @@ const TITLES: Record<number, string> = {
   401: "No autorizado",
   403: "Prohibido",
   404: "No encontrado",
+  409: "Conflicto",
   413: "Pedido demasiado grande",
   429: "Demasiados pedidos",
   500: "Error interno",

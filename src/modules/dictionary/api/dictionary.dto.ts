@@ -7,3 +7,6 @@ export class SentencesQueryDto extends createZodDto(z.object({ word: wordSchema,
 export class SpeechQueryDto extends createZodDto(z.object({ text: wordSchema })) {}
 export class MeaningsDto extends createZodDto(z.object({ meanings: z.array(meaningSchema) })) {}
 export class SentencesDto extends createZodDto(z.object({ sentences: z.array(sentenceSchema) })) {}
+export class AiUsageDto extends createZodDto(
+  z.object({ audiosToday: z.number().int(), audiosPerDay: z.number().int(), savedAudios: z.number().int() }),
+) {}

@@ -4,6 +4,7 @@ import { ThrottlerModule } from "@nestjs/throttler";
 import { randomUUID } from "node:crypto";
 import { LoggerModule } from "nestjs-pino";
 import { ZodValidationPipe } from "nestjs-zod";
+import { AccountsModule } from "./modules/accounts";
 import { DictionaryModule } from "./modules/dictionary";
 import { englishSyncableTypes } from "./modules/english";
 import { gymSyncableTypes } from "./modules/gym";
@@ -60,6 +61,7 @@ export const SYNCABLE_TYPES = [
     DatabaseModule,
     AuthModule,
     SyncModule.register(SYNCABLE_TYPES),
+    AccountsModule,
     DictionaryModule,
   ],
   controllers: [HealthController],

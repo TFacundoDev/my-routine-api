@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, sql, sum } from "drizzle-orm";
 import type { Database } from "@/shared/database/database.module";
 import { AudioStore } from "../application/audio-store";
 import { dictionaryAudiosTable as audios, dictionaryAudioUsesTable as uses } from "./tables";
@@ -24,6 +24,18 @@ export class DrizzleAudioStore extends AudioStore {
       .from(uses)
       .where(and(eq(uses.userId, userId), eq(uses.day, day)));
     return row?.count ?? 0;
+  }
+
+  async totalUsedOn(day: string): Promise<number> {
+    const [row] = await this.db
+      .select({ total: sum(uses.count) })
+      .from(uses)
+      .where(eq(uses.day, day));
+    return Number(row?.total ?? 0);
+  }
+
+  count(): Promise<number> {
+    return this.db.$count(audios);
   }
 
   async addUse(userId: string, day: string): Promise<void> {

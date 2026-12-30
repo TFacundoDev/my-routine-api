@@ -19,6 +19,8 @@ La app guarda todo en el dispositivo y sincroniza en segundo plano con dos endpo
 
 Además, el diccionario ayuda a completar las palabras de inglés:
 
+- `GET /me`: el rango de la cuenta.
+- `GET /admin/accounts`, `PUT /admin/accounts/:id/rank` y `GET /admin/ai-usage`: el panel, solo para admin.
 - `GET /dictionary/meanings?word=branch`: significados con su contexto.
 - `GET /dictionary/sentences?word=branch&meaning=rama`: oraciones de ejemplo.
 - `GET /dictionary/speech?text=branch`: el texto leído por la voz de IA ([ADR 0013](docs/adr/0013-voz-con-gemini.md)).
@@ -61,7 +63,7 @@ En Render (plan gratis) con la imagen Docker del repo; la configuración está e
 - `DATABASE_URL`: la conexión del **pooler de Supabase en modo sesión** (puerto 5432).
 - `CORS_ORIGINS`: los dominios de la app, separados por coma.
 - `GEMINI_API_KEY`: clave de [Google AI Studio](https://aistudio.google.com) para el diccionario. Sin ella el resto funciona igual.
-- `VOICE_UNLIMITED_USERS`: ids de los usuarios sin límite diario de la voz de IA, separados por coma. Vacía: todos tienen límite.
+- `OWNER_USERS`: ids de los dueños de la app, separados por coma. Siempre son admin ([ADR 0014](docs/adr/0014-rangos-y-panel.md)). Si no está, se usa `VOICE_UNLIMITED_USERS`, su nombre anterior.
 - `SUPABASE_JWT_SECRET`: solo si el proyecto firma las sesiones con el secreto viejo (HS256).
 
 ## Estructura
@@ -72,6 +74,7 @@ src/
     sync/            sincronización: reglas de conflicto, casos de uso, puertos y adaptador PostgreSQL
     settings/ today/ gym/ nutrition/ english/ learning/ progress/
                      cada uno: domain/ (reglas de sus registros) e infrastructure/ (sus tablas)
+    accounts/        cuentas, rangos y qué puede usar cada uno
     dictionary/      significados, oraciones y voz de las palabras, con Gemini y lo guardado en la base
   shared/            configuración, base de datos, sesión, reloj, formato de errores, salud
 drizzle/             migraciones SQL versionadas

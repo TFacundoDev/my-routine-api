@@ -1,11 +1,14 @@
 import { Module } from "@nestjs/common";
+import { Accounts, AccountsModule } from "@/modules/accounts";
 import { Clock } from "@/shared/application/clock";
 import { ENV } from "@/shared/config/config.module";
 import type { Env } from "@/shared/config/env";
 import { DATABASE, type Database } from "@/shared/database/database.module";
+import { AiUsageController } from "./api/ai-usage.controller";
 import { DictionaryController } from "./api/dictionary.controller";
 import { AudioStore } from "./application/audio-store";
 import { DictionaryStore } from "./application/dictionary-store";
+import { GetAiUsage } from "./application/get-ai-usage";
 import { LookUpWord } from "./application/look-up-word";
 import { Pronounce } from "./application/pronounce";
 import { SuggestSentences } from "./application/suggest-sentences";
@@ -18,7 +21,8 @@ import { GeminiWordExpert } from "./infrastructure/gemini-word-expert";
 
 /** Acá se elige qué adaptador cumple cada puerto: para cambiar Gemini por otro servicio, se cambia una línea. */
 @Module({
-  controllers: [DictionaryController],
+  imports: [AccountsModule],
+  controllers: [DictionaryController, AiUsageController],
   providers: [
     { provide: DictionaryStore, inject: [DATABASE], useFactory: (db: Database) => new DrizzleDictionaryStore(db) },
     {
@@ -44,10 +48,11 @@ import { GeminiWordExpert } from "./infrastructure/gemini-word-expert";
     },
     {
       provide: Pronounce,
-      inject: [AudioStore, Voice, Clock, ENV],
-      useFactory: (store: AudioStore, voice: Voice, clock: Clock, env: Env) =>
-        new Pronounce(store, voice, clock, env.VOICE_UNLIMITED_USERS),
+      inject: [AudioStore, Voice, Clock, Accounts],
+      useFactory: (store: AudioStore, voice: Voice, clock: Clock, accounts: Accounts) =>
+        new Pronounce(store, voice, clock, (userId) => accounts.allows(userId, "admin")),
     },
+    { provide: GetAiUsage, inject: [AudioStore, Clock], useFactory: (store: AudioStore, clock: Clock) => new GetAiUsage(store, clock) },
   ],
 })
 export class DictionaryModule {}

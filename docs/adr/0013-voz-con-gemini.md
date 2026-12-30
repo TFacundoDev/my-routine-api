@@ -15,7 +15,7 @@ El plan gratis de Gemini da **10 audios por día y 3 por minuto** (30/12/2026). 
 - El audio de cada palabra o expresión se guarda en la base y sirve para todos: se genera una sola vez.
 - Las oraciones no se guardan en la base, por lo mismo que en el [0012](0012-diccionario-con-gemini.md). Las guarda el navegador de quien las pidió.
 - Cada usuario puede generar 3 audios nuevos por día, para que uno solo no gaste los 10. Lo ya guardado no cuenta.
-- `VOICE_UNLIMITED_USERS` tiene los usuarios sin ese límite.
+- Los admin no tienen ese límite, y las cuentas básicas no usan la voz de IA ([0014](0014-rangos-y-panel.md)).
 - Pasado el límite, sin cupo o si Gemini falla, la API responde 429 o 503 y la app lee con la voz del dispositivo.
 
 ## Consecuencias

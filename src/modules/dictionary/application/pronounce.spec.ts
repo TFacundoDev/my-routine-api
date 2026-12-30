@@ -10,6 +10,8 @@ class MemoryAudioStore extends AudioStore {
   find = (text: string) => Promise.resolve(this.audios.get(text) ?? null);
   save = (text: string, audio: Buffer) => Promise.resolve(void this.audios.set(text, audio));
   usedOn = (userId: string, day: string) => Promise.resolve(this.uses.get(`${userId} ${day}`) ?? 0);
+  totalUsedOn = (day: string) => Promise.resolve([...this.uses].reduce((sum, [key, n]) => (key.endsWith(day) ? sum + n : sum), 0));
+  count = () => Promise.resolve(this.audios.size);
   addUse = async (userId: string, day: string) => void this.uses.set(`${userId} ${day}`, (await this.usedOn(userId, day)) + 1);
 }
 
@@ -23,7 +25,7 @@ beforeEach(() => {
   say.mockClear();
   now = new Date("2026-12-27T15:00:00Z");
   store = new MemoryAudioStore();
-  pronounce = new Pronounce(store, { say }, { now: () => now }, ["facu"]);
+  pronounce = new Pronounce(store, { say }, { now: () => now }, (id) => Promise.resolve(id === "facu"));
 });
 
 async function spendTheDay(user: string) {
@@ -52,10 +54,10 @@ describe("leer con la voz de IA", () => {
     expect((await pronounce.execute("ana", "merge")).ok).toBe(true);
   });
 
-  it("los usuarios sin límite no se cuentan", async () => {
+  it("quien no tiene límite sigue, y lo suyo también cuenta en el total del día", async () => {
     await spendTheDay("facu");
     expect((await pronounce.execute("facu", "branch")).ok).toBe(true);
-    expect(store.uses.size).toBe(0);
+    expect(await store.totalUsedOn("2026-12-27")).toBe(NEW_AUDIOS_PER_DAY + 1);
   });
 
   it("si la voz falla, no gasta el límite ni guarda nada", async () => {
