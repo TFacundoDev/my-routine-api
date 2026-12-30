@@ -1,5 +1,5 @@
-/** Audios nuevos por usuario y por día: los de un juego de 10 tarjetas, cada una con su palabra y su oración. */
-export const NEW_AUDIOS_PER_DAY = 20;
+/** Audios nuevos por usuario y por día. Google da 10 gratis por día para toda la app: así alcanza para varios. */
+export const NEW_AUDIOS_PER_DAY = 3;
 
 const pacific = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", dateStyle: "short" });
 

@@ -7,14 +7,14 @@
 
 La app lee palabras y oraciones con la voz que trae cada dispositivo, que en algunos suena mal. Una voz de IA suena natural, pero tiene que ser gratis ([0007](0007-herramientas-gratuitas.md)).
 
-El plan gratis de Gemini tiene un cupo chico de audios, por minuto y por día. Es **uno solo para todo el proyecto**, no uno por usuario, y Google no publica el número: se ve en [AI Studio](https://ai.dev/rate-limit). Un juego de 10 tarjetas puede pedir 20 audios.
+El plan gratis de Gemini da **10 audios por día y 3 por minuto** (30/12/2026). Es un solo cupo para todo el proyecto, no uno por usuario. Google puede cambiarlo: se ve en [AI Studio](https://ai.dev/rate-limit). Un juego de 10 tarjetas puede pedir 20 audios.
 
 ## Decisión
 
 - La voz de IA se usa solo en el juego de palabras. En el resto de la app lee el dispositivo.
 - El audio de cada palabra o expresión se guarda en la base y sirve para todos: se genera una sola vez.
 - Las oraciones no se guardan en la base, por lo mismo que en el [0012](0012-diccionario-con-gemini.md). Las guarda el navegador de quien las pidió.
-- Cada usuario puede generar 20 audios nuevos por día: los de un juego. Lo ya guardado no cuenta.
+- Cada usuario puede generar 3 audios nuevos por día, para que uno solo no gaste los 10. Lo ya guardado no cuenta.
 - `VOICE_UNLIMITED_USERS` tiene los usuarios sin ese límite.
 - Pasado el límite, sin cupo o si Gemini falla, la API responde 429 o 503 y la app lee con la voz del dispositivo.
 

@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { configureApp } from "../src/app.factory";
 import { AppModule } from "../src/app.module";
 import { Voice } from "../src/modules/dictionary/application/voice";
+import { NEW_AUDIOS_PER_DAY } from "../src/modules/dictionary/domain/voice-quota";
 import { WordExpert } from "../src/modules/dictionary/application/word-expert";
 import { fail, ok } from "../src/shared/domain/result";
 import { PG_POOL } from "../src/shared/database/database.module";
@@ -386,7 +387,7 @@ describe("API (pedidos HTTP completos)", () => {
     expect(voice.say).toHaveBeenCalledTimes(1);
 
     await listen("caido").expect(503);
-    for (let i = 1; i < 20; i++) await listen(`word${"a".repeat(i)}`).expect(200);
+    for (let i = 1; i < NEW_AUDIOS_PER_DAY; i++) await listen(`word${"a".repeat(i)}`).expect(200);
     await listen("merge").expect(429);
     await listen("branch").expect(200);
     await listen("merge", `Bearer ${await sessionFor(newUser())}`).expect(200);
