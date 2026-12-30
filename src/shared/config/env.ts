@@ -27,8 +27,8 @@ export const envSchema = z.object({
   /** Voz de IA del juego de palabras. Usa la misma clave. */
   GEMINI_VOICE_MODEL: z.string().min(1).default("gemini-3.8-flash-tts"),
   GEMINI_VOICE: z.string().min(1).default("Kore"),
-  /** Ids de usuario sin límite diario de audios nuevos, separados por coma. */
-  VOICE_UNLIMITED_USERS: list,
+  /** Ids de los dueños de la app, separados por coma: siempre son admin. */
+  OWNER_USERS: list,
   CORS_ORIGINS: list,
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
@@ -36,7 +36,8 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const parsed = envSchema.safeParse(source);
+  // Antes se llamaba VOICE_UNLIMITED_USERS: si está cargada solo esa, sigue valiendo.
+  const parsed = envSchema.safeParse({ ...source, OWNER_USERS: source.OWNER_USERS || source.VOICE_UNLIMITED_USERS });
   if (!parsed.success) {
     const issues = parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ");
     throw new Error(`Configuración inválida: ${issues}`);

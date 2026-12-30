@@ -7,12 +7,24 @@ import { afterAll, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { configureApp } from "../src/app.factory";
 import { AppModule } from "../src/app.module";
 import { Voice } from "../src/modules/dictionary/application/voice";
+import { NEW_AUDIOS_PER_DAY } from "../src/modules/dictionary/domain/voice-quota";
 import { WordExpert } from "../src/modules/dictionary/application/word-expert";
 import { fail, ok } from "../src/shared/domain/result";
 import { PG_POOL } from "../src/shared/database/database.module";
 import { newUser, record, sessionFor, TEST_SECRET } from "./helpers";
 
 let app: NestExpressApplication;
+const owner = newUser();
+
+/** Una cuenta ya registrada, con el rango pedido. */
+async function accountWith(rank?: "plus" | "admin"): Promise<string> {
+  const id = newUser();
+  const pool = app.get<Pool>(PG_POOL);
+  await pool.query("insert into auth.users (id, email) values ($1, $2)", [id, `${id}@x.com`]);
+  if (rank) await pool.query("insert into user_ranks (user_id, rank) values ($1, $2)", [id, rank]);
+  return id;
+}
+const auth = async (userId: string) => `Bearer ${await sessionFor(userId)}`;
 
 const rama = { translation: "rama", partOfSpeech: "noun", context: "en Git, una línea de trabajo separada" };
 const example = { text: "I pushed the branch.", translation: "Subí la rama." };
@@ -33,6 +45,7 @@ beforeAll(async () => {
     SUPABASE_JWT_SECRET: TEST_SECRET,
     CORS_ORIGINS: "http://localhost:3000",
     LOG_LEVEL: "silent",
+    OWNER_USERS: owner,
   });
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(WordExpert)
@@ -351,7 +364,7 @@ describe("API (pedidos HTTP completos)", () => {
     const ask = async (path: string) =>
       http()
         .get(path)
-        .set("authorization", `Bearer ${await sessionFor(newUser())}`);
+        .set("authorization", await auth(await accountWith("plus")));
     expect((await ask("/dictionary/meanings?word=Branch")).body).toEqual({ meanings: [rama] });
     expect((await ask("/dictionary/meanings?word=%20%20BRANCH%20")).body).toEqual({ meanings: [rama] });
     expect(expert.meanings).toHaveBeenCalledTimes(1);
@@ -364,20 +377,20 @@ describe("API (pedidos HTTP completos)", () => {
 
   it("el diccionario pide sesión, rechaza textos largos y avisa si no está disponible", async () => {
     await http().get("/dictionary/meanings?word=branch").expect(401);
-    const auth = `Bearer ${await sessionFor(newUser())}`;
+    const session = await auth(await accountWith("plus"));
     await http()
       .get(`/dictionary/meanings?word=${"x".repeat(201)}`)
-      .set("authorization", auth)
+      .set("authorization", session)
       .expect(400);
-    const down = await http().get("/dictionary/meanings?word=caido").set("authorization", auth).expect(503);
+    const down = await http().get("/dictionary/meanings?word=caido").set("authorization", session).expect(503);
     expect(down.body).toMatchObject({ title: "No disponible", status: 503 });
   });
 
   it("la voz de IA lee una palabra, la guarda para todos y corta al llegar al límite del día", async () => {
     await http().get("/dictionary/speech?text=branch").expect(401);
-    const auth = `Bearer ${await sessionFor(newUser())}`;
-    const listen = (text: string, session = auth) =>
-      http().get("/dictionary/speech").query({ text }).set("authorization", session).responseType("blob");
+    const session = await auth(await accountWith("plus"));
+    const listen = (text: string, as = session) =>
+      http().get("/dictionary/speech").query({ text }).set("authorization", as).responseType("blob");
 
     const first = await listen("Branch").expect(200).expect("content-type", "audio/wav");
     expect(first.body).toEqual(wav);
@@ -386,9 +399,75 @@ describe("API (pedidos HTTP completos)", () => {
     expect(voice.say).toHaveBeenCalledTimes(1);
 
     await listen("caido").expect(503);
-    for (let i = 1; i < 20; i++) await listen(`word${"a".repeat(i)}`).expect(200);
+    for (let i = 1; i < NEW_AUDIOS_PER_DAY; i++) await listen(`word${"a".repeat(i)}`).expect(200);
     await listen("merge").expect(429);
     await listen("branch").expect(200);
-    await listen("merge", `Bearer ${await sessionFor(newUser())}`).expect(200);
+    await listen("merge", await auth(await accountWith("plus"))).expect(200);
+  });
+
+  it("una cuenta nueva es básica: usa la app, pero nada de lo que gasta IA", async () => {
+    const session = await auth(await accountWith());
+    expect((await http().get("/me").set("authorization", session).expect(200)).body).toEqual({ rank: "basic" });
+    await http().get("/sync/pull").set("authorization", session).expect(200);
+    for (const path of ["meanings?word=branch", "sentences?word=branch&meaning=rama", "speech?text=branch"]) {
+      const denied = await http().get(`/dictionary/${path}`).set("authorization", session).expect(403);
+      expect(denied.body).toMatchObject({ status: 403, detail: "Tu rango no permite usar esto." });
+    }
+  });
+
+  it("el panel es solo de admin: ve las cuentas y cambia rangos, que valen al instante", async () => {
+    const [ana, plus] = [await accountWith(), await accountWith("plus")];
+    const [asOwner, asAna] = [await auth(owner), await auth(ana)];
+    await app
+      .get<Pool>(PG_POOL)
+      .query("insert into auth.users (id, email, created_at) values ($1, 'facu@x.com', '2020-01-01') on conflict do nothing", [owner]);
+    await app.get<Pool>(PG_POOL).query("insert into auth.sessions values ($1, '2026-12-01T10:00:00Z', '2026-12-02 10:00:00')", [ana]);
+    const change = (as: string, id: string, rank: string) =>
+      http().put(`/admin/accounts/${id}/rank`).set("authorization", as).send({ rank });
+
+    for (const path of ["/admin/accounts", "/admin/ai-usage"]) {
+      await http().get(path).expect(401);
+      await http().get(path).set("authorization", asAna).expect(403);
+      await http()
+        .get(path)
+        .set("authorization", await auth(plus))
+        .expect(403);
+    }
+    await change(asAna, ana, "admin").expect(403);
+
+    await change(asOwner, ana, "plus").expect(200, { rank: "plus" });
+    await http().get("/dictionary/meanings?word=branch").set("authorization", asAna).expect(200);
+    await change(asOwner, owner, "basic").expect(409);
+    await change(asOwner, newUser(), "plus").expect(404);
+    await change(asOwner, ana, "rey").expect(400);
+
+    const { accounts } = (await http().get("/admin/accounts").set("authorization", asOwner).expect(200)).body as {
+      accounts: Array<{ id: string }>;
+    };
+    const find = (id: string) => accounts.find((a) => a.id === id);
+    expect(find(ana)).toMatchObject({ email: `${ana}@x.com`, rank: "plus", owner: false, lastSeenAt: "2026-12-02T10:00:00.000Z" });
+    expect(find(owner)).toMatchObject({ rank: "admin", owner: true });
+    expect(accounts.at(-1)?.id).toBe(owner);
+  });
+
+  it("el admin no tiene límite de audios, y el panel cuenta los de todos", async () => {
+    const session = await auth(owner);
+    const usage = async () =>
+      (await http().get("/admin/ai-usage").set("authorization", session).expect(200)).body as Record<
+        "audiosToday" | "audiosPerDay" | "savedAudios",
+        number
+      >;
+    const before = await usage();
+    for (let i = 0; i <= NEW_AUDIOS_PER_DAY; i++) {
+      await http()
+        .get("/dictionary/speech")
+        .query({ text: `admin${"a".repeat(i)}` })
+        .set("authorization", session)
+        .expect(200);
+    }
+    const after = await usage();
+    expect(after.audiosPerDay).toBe(10);
+    expect(after.audiosToday - before.audiosToday).toBe(NEW_AUDIOS_PER_DAY + 1);
+    expect(after.savedAudios - before.savedAudios).toBe(NEW_AUDIOS_PER_DAY + 1);
   });
 });

@@ -28,6 +28,13 @@ export async function setup(project: TestProject): Promise<void> {
     container = await new PostgreSqlContainer("postgres:17-alpine").start();
     url = container.getConnectionUri();
   }
+  // Las tablas de cuentas son de Supabase: acá, solo lo que se lee de ellas.
+  const auth = new Client({ connectionString: url });
+  await auth.connect();
+  await auth.query(`drop schema if exists auth cascade; create schema auth;
+    create table auth.users (id uuid primary key, email text, created_at timestamptz default now(), last_sign_in_at timestamptz);
+    create table auth.sessions (user_id uuid, created_at timestamptz, refreshed_at timestamp);`);
+  await auth.end();
   await runMigrations(url);
   project.provide("databaseUrl", url);
 }

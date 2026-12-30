@@ -104,6 +104,114 @@
         ]
       }
     },
+    "/me": {
+      "get": {
+        "operationId": "AccountsController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "El rango de la cuenta con la que se entró.",
+        "tags": [
+          "cuentas"
+        ]
+      }
+    },
+    "/admin/accounts": {
+      "get": {
+        "operationId": "AccountsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rango de la cuenta no lo permite."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Todas las cuentas, las más nuevas primero. No incluye nada de lo que anotó cada una.",
+        "tags": [
+          "cuentas"
+        ]
+      }
+    },
+    "/admin/accounts/{id}/rank": {
+      "put": {
+        "operationId": "AccountsController_changeRank",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RankDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rango de la cuenta no lo permite."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cambiar el rango de una cuenta. 409: es la del dueño o la propia.",
+        "tags": [
+          "cuentas"
+        ]
+      }
+    },
     "/dictionary/meanings": {
       "get": {
         "operationId": "DictionaryController_meanings",
@@ -128,6 +236,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "El rango de la cuenta no lo permite."
           }
         },
         "security": [
@@ -175,6 +286,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "El rango de la cuenta no lo permite."
           }
         },
         "security": [
@@ -213,6 +327,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "El rango de la cuenta no lo permite."
           }
         },
         "security": [
@@ -221,6 +338,36 @@
           }
         ],
         "summary": "Un texto en inglés leído por la voz de IA. 429: ya se generaron los audios del día.",
+        "tags": [
+          "diccionario"
+        ]
+      }
+    },
+    "/admin/ai-usage": {
+      "get": {
+        "operationId": "AiUsageController_usage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rango de la cuenta no lo permite."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cuánto del cupo gratis de audios se usó hoy y cuánto hay guardado para todos.",
         "tags": [
           "diccionario"
         ]
@@ -363,6 +510,93 @@
           "hasMore"
         ]
       },
+      "MeDto": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "plus",
+              "basic"
+            ]
+          }
+        },
+        "required": [
+          "rank"
+        ]
+      },
+      "AccountsDto": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "email": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "rank": {
+                  "type": "string",
+                  "enum": [
+                    "admin",
+                    "plus",
+                    "basic"
+                  ]
+                },
+                "owner": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "lastSeenAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "email",
+                "rank",
+                "owner",
+                "createdAt",
+                "lastSeenAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "accounts"
+        ]
+      },
+      "RankDto": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "plus",
+              "basic"
+            ]
+          }
+        },
+        "required": [
+          "rank"
+        ]
+      },
       "MeaningsDto": {
         "type": "object",
         "properties": {
@@ -433,6 +667,31 @@
         },
         "required": [
           "sentences"
+        ]
+      },
+      "AiUsageDto": {
+        "type": "object",
+        "properties": {
+          "audiosToday": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "audiosPerDay": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "savedAudios": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "audiosToday",
+          "audiosPerDay",
+          "savedAudios"
         ]
       }
     }

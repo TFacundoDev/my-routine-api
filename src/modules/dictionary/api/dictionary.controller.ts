@@ -1,6 +1,7 @@
 import { Controller, Get, Header, HttpException, HttpStatus, Query, ServiceUnavailableException, StreamableFile } from "@nestjs/common";
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
+import { Requires } from "@/modules/accounts";
 import { CurrentUserId } from "@/shared/auth/current-user.decorator";
 import type { Result } from "@/shared/domain/result";
 import { LookUpWord } from "../application/look-up-word";
@@ -11,6 +12,8 @@ import { MeaningsDto, MeaningsQueryDto, SentencesDto, SentencesQueryDto, SpeechQ
 
 // Límite propio, más bajo que el general: cada palabra nueva gasta del cupo gratis de la IA.
 @Throttle({ default: { ttl: 60_000, limit: 30 } })
+// La IA gasta un cupo compartido: solo para los rangos que la incluyen.
+@Requires("ai")
 @ApiTags("diccionario")
 @ApiBearerAuth()
 @Controller("dictionary")
