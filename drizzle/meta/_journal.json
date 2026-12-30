@@ -64,6 +64,20 @@
       "when": 1798655622706,
       "tag": "0008_rangos",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798657492932,
+      "tag": "0009_usos_de_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798657493975,
+      "tag": "0010_quitar_usos_de_audios",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,6 @@
-import type { Clock } from "@/shared/application/clock";
-import { fail, ok, type Result } from "@/shared/domain/result";
+import { ok, type Result } from "@/shared/domain/result";
 import { isShareable } from "../domain/entry";
-import { NEW_AUDIOS_PER_DAY, quotaDay } from "../domain/voice-quota";
+import type { AiQuota } from "./ai-quota";
 import type { AudioStore } from "./audio-store";
 import type { Voice, VoiceError } from "./voice";
 
@@ -10,8 +9,7 @@ export class Pronounce {
   constructor(
     private readonly store: AudioStore,
     private readonly voice: Voice,
-    private readonly clock: Clock,
-    private readonly isUnlimited: (userId: string) => Promise<boolean>,
+    private readonly quota: AiQuota,
   ) {}
 
   async execute(userId: string, text: string): Promise<Result<Buffer, VoiceError | "limit">> {
@@ -20,14 +18,8 @@ export class Pronounce {
     const known = shared ? await this.store.find(text) : null;
     if (known) return ok(known);
 
-    const day = quotaDay(this.clock.now());
-    const reached = (await this.store.usedOn(userId, day)) >= NEW_AUDIOS_PER_DAY;
-    if (reached && !(await this.isUnlimited(userId))) return fail("limit");
-
-    const audio = await this.voice.say(text);
-    if (!audio.ok) return audio;
-    if (shared) await this.store.save(text, audio.value);
-    await this.store.addUse(userId, day);
+    const audio = await this.quota.spend(userId, "audio", () => this.voice.say(text));
+    if (shared && audio.ok) await this.store.save(text, audio.value);
     return audio;
   }
 }
